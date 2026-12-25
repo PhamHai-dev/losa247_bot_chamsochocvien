@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://apa.ai/contracts/events.v1.schema.json",
+  "title": "APA.AI Normalized Event Contract (ARC-14)",
+  "description": "Versioned JSON contract shared between fb-connector, zalo-connector, and bot-core.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "platform",
+    "account_id",
+    "conversation_id",
+    "conversation_type",
+    "sender_id",
+    "message_id",
+    "content",
+    "timestamp"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "platform": {
+      "type": "string",
+      "enum": ["facebook", "zalo"]
+    },
+    "account_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "conversation_id": {
+      "type": "string",
+      "description": "External group/thread ID or direct conversation ID"
+    },
+    "conversation_type": {
+      "type": "string",
+      "enum": ["group", "dm"]
+    },
+    "sender_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sender_name": {
+      "type": ["string", "null"]
+    },
+    "is_self": {
+      "type": "boolean",
+      "default": false
+    },
+    "message_id": {
+      "type": "string",
+      "description": "External platform message ID; deduped with (platform, account_id, message_id)"
+    },
+    "reply_to_message_id": {
+      "type": ["string", "null"]
+    },
+    "reply_to_bot": {
+      "type": "boolean",
+      "default": false
+    },
+    "content": {
+      "type": "string"
+    },
+    "attachments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type", "url"],
+        "properties": {
+          "type": { "type": "string", "enum": ["image", "file", "video", "audio"] },
+          "url": { "type": "string" },
+          "mime_type": { "type": ["string", "null"] },
+          "size_bytes": { "type": ["integer", "null"] }
+        }
+      },
+      "default": []
+    },
+    "mentions": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": []
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

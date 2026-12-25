@@ -1,0 +1,134 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: apa-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-apa_bot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-apa_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-apa_chatbot}
+    ports:
+      - "5433:5432"
+    volumes:
+      - apa_pgdata:/var/lib/postgresql/data
+      - ./services/bot-core/sql/init_pgvector.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-apa_bot} -d ${POSTGRES_DB:-apa_chatbot}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: apa-redis
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    volumes:
+      - apa_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  bot-core:
+    build:
+      context: ./services/bot-core
+    container_name: apa-bot-core
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      FB_CONNECTOR_URL: http://fb-connector:8001
+      ZALO_CONNECTOR_URL: http://zalo-connector:8002
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data/qa_media:/data/qa_media
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  celery-worker:
+    build:
+      context: ./services/bot-core
+    container_name: apa-celery-worker
+    restart: unless-stopped
+    command: celery -A app.worker.celery_app worker --loglevel=info --concurrency=4
+    env_file:
+      - .env
+    environment:
+      FB_CONNECTOR_URL: http://fb-connector:8001
+      ZALO_CONNECTOR_URL: http://zalo-connector:8002
+    volumes:
+      - ./data/qa_media:/data/qa_media
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  celery-beat:
+    build:
+      context: ./services/bot-core
+    container_name: apa-celery-beat
+    restart: unless-stopped
+    command: celery -A app.worker.celery_app beat --loglevel=info
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  fb-connector:
+    build:
+      context: ./services/fb-connector
+    container_name: apa-fb-connector
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      BOT_CORE_URL: http://bot-core:8000
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./secrets:/run/secrets
+      - ./data/qa_media:/data/qa_media
+    depends_on:
+      - bot-core
+
+  zalo-connector:
+    build:
+      context: ./services/zalo-connector
+    container_name: apa-zalo-connector
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      BOT_CORE_URL: http://bot-core:8000
+    ports:
+      - "8002:8002"
+    volumes:
+      - ./secrets:/run/secrets
+      - ./data/qa_media:/data/qa_media
+    depends_on:
+      - bot-core
+
+  admin-web:
+    build:
+      context: ./services/admin-web
+    container_name: apa-admin-web
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "3100:3000"
+    depends_on:
+      - bot-core
+
+volumes:
+  apa_pgdata:
+  apa_redisdata:

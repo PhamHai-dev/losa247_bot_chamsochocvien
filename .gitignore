@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+secrets/
+data/
+*.cookie.json
+*cookies*.json
+*session*.json
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+node_modules/
+dist/
+.next/
+*.log
