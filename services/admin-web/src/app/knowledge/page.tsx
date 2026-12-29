@@ -211,7 +211,7 @@ export default function KnowledgePage() {
         <h1 className="cx-h1">Kho Tri Thức Q&amp;A</h1>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <a href="/api/qa/upload" download="Mau_Import_QA_APA.xlsx" className="cx-btn cx-btn-secondary">
-            <IconDownload size={14} /> Excel mẫu (A–E)
+            <IconDownload size={14} /> Excel mẫu
           </a>
           <button type="button" onClick={() => setMode(mode === 'single' ? 'none' : 'single')} className="cx-btn cx-btn-secondary">
             <IconPlus size={14} /> Thêm 1 câu

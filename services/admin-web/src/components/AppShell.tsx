@@ -144,6 +144,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
             alignItems: 'center',
             justifyContent: collapsed ? 'center' : 'space-between',
             gap: 8,
+            borderBottom: '1px solid var(--border)',
+            marginBottom: 8,
           }}
         >
           <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 9, textDecoration: 'none' }}>
@@ -166,59 +168,6 @@ export default function AppShell({ children }: { children: ReactNode }) {
             </button>
           )}
         </div>
-
-        {/* Workspace Box */}
-        {!collapsed && (
-          <div style={{ padding: '0 14px 12px' }}>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                padding: '9px 10px',
-                borderRadius: 8,
-                border: '1px solid var(--border)',
-                background: 'linear-gradient(120deg, var(--surface), var(--surface-alt))',
-              }}
-            >
-              <div
-                style={{
-                  width: 30,
-                  height: 30,
-                  borderRadius: 7,
-                  background: 'var(--primary-soft)',
-                  color: 'var(--primary)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontWeight: 700,
-                  fontSize: 12,
-                  flexShrink: 0,
-                }}
-              >
-                A
-              </div>
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', lineHeight: 1.2 }}>APA Academy</div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 2 }}>
-                  <span style={{ fontSize: 11, color: 'var(--muted)' }}>Bot Support</span>
-                  <span
-                    style={{
-                      fontSize: 9,
-                      fontWeight: 700,
-                      padding: '1px 5px',
-                      borderRadius: 4,
-                      background: 'var(--primary-soft)',
-                      color: 'var(--primary)',
-                    }}
-                  >
-                    AI
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* Navigation Groups */}
         <nav style={{ flex: 1, overflowY: 'auto', padding: collapsed ? '6px 10px' : '4px 14px' }}>
@@ -275,16 +224,15 @@ export default function AppShell({ children }: { children: ReactNode }) {
           ))}
         </nav>
 
-        {/* Footer Channel Status + Admin */}
+        {/* Footer Channel Status */}
         <div style={{ padding: collapsed ? '12px 10px' : '12px 14px', borderTop: '1px solid var(--border)' }}>
-          {!collapsed && (
+          {!collapsed ? (
             <div
               style={{
                 padding: '10px 11px',
                 borderRadius: 8,
                 background: 'linear-gradient(135deg, var(--primary-soft), var(--surface))',
                 border: '1px solid var(--primary-border)',
-                marginBottom: 10,
               }}
             >
               <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text)', marginBottom: 7 }}>Trạng thái kênh</div>
@@ -297,39 +245,19 @@ export default function AppShell({ children }: { children: ReactNode }) {
                 </span>
               </div>
             </div>
-          )}
-
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: collapsed ? 'center' : 'space-between',
-              gap: 10,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
-              <div className="cx-avatar" style={{ background: 'var(--primary-soft)', color: 'var(--primary)' }}>
-                AP
-              </div>
-              {!collapsed && (
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', lineHeight: 1.2 }}>APA Admin</div>
-                  <div style={{ fontSize: 11, color: 'var(--muted)' }}>Quản trị viên</div>
-                </div>
-              )}
-            </div>
-            {collapsed && (
+          ) : (
+            <div style={{ display: 'flex', justifyContent: 'center' }}>
               <button
                 type="button"
                 onClick={() => setCollapsed(false)}
                 className="cx-icon-btn"
-                style={{ width: 28, height: 28 }}
+                style={{ width: 32, height: 32 }}
                 title="Mở rộng menu"
               >
                 <IconPanelLeft size={14} />
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </aside>
 
@@ -412,10 +340,6 @@ export default function AppShell({ children }: { children: ReactNode }) {
                 />
               )}
             </Link>
-
-            <div className="cx-avatar" style={{ background: 'var(--primary-soft)', color: 'var(--primary)', width: 32, height: 32 }}>
-              AP
-            </div>
           </div>
         </header>
 
