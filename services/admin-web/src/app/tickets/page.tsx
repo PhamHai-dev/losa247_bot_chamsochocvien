@@ -31,6 +31,41 @@ type TicketItem = {
   created_at: string;
 };
 
+function formatDateTimeVN(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  const time = new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(d);
+  const date = new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(d);
+  return `${time} • ${date}`;
+}
+
+function toVNDateKey(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(d);
+  const y = parts.find((p) => p.type === 'year')?.value ?? '';
+  const m = parts.find((p) => p.type === 'month')?.value ?? '';
+  const day = parts.find((p) => p.type === 'day')?.value ?? '';
+  return y && m && day ? `${y}-${m}-${day}` : '';
+}
+
 function formatTicketLines(rawSummary: string): Array<{ label?: string; text: string }> {
   const cleaned = (rawSummary || '')
     .replace(/^\s*\[Khớp\s+\d+%\s*<\s*\d+%\]\s*/i, '')
@@ -59,6 +94,7 @@ function formatTicketLines(rawSummary: string): Array<{ label?: string; text: st
 export default function TicketsAndLogsPage() {
   const [tab, setTab] = useState<'tickets' | 'logs'>('tickets');
   const [ticketFilter, setTicketFilter] = useState<'all' | 'open' | 'resolved'>('all');
+  const [selectedDate, setSelectedDate] = useState('');
   const [responses, setResponses] = useState<AIRespItem[]>([]);
   const [tickets, setTickets] = useState<TicketItem[]>([]);
   const [notice, setNotice] = useState('');
@@ -100,13 +136,19 @@ export default function TicketsAndLogsPage() {
     await load();
   }
 
-  const openCount = tickets.filter((t) => t.state !== 'resolved').length;
-  const resolvedCount = tickets.length - openCount;
-  const filteredTickets = tickets.filter((t) => {
+  const dateMatchedTickets = selectedDate
+    ? tickets.filter((t) => toVNDateKey(t.created_at) === selectedDate)
+    : tickets;
+  const openCount = dateMatchedTickets.filter((t) => t.state !== 'resolved').length;
+  const resolvedCount = dateMatchedTickets.length - openCount;
+  const filteredTickets = dateMatchedTickets.filter((t) => {
     if (ticketFilter === 'open') return t.state !== 'resolved';
     if (ticketFilter === 'resolved') return t.state === 'resolved';
     return true;
   });
+  const filteredResponses = selectedDate
+    ? responses.filter((r) => toVNDateKey(r.created_at) === selectedDate)
+    : responses;
 
   return (
     <main className="cx-page">
@@ -129,7 +171,7 @@ export default function TicketsAndLogsPage() {
         </span>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           <span style={{ width: 6, height: 6, borderRadius: 99, background: 'var(--blue)' }} />
-          <strong>{responses.length}</strong> <span style={{ color: 'var(--secondary)' }}>Log AI</span>
+          <strong>{filteredResponses.length}</strong> <span style={{ color: 'var(--secondary)' }}>Log AI</span>
         </span>
       </div>
 
@@ -141,7 +183,7 @@ export default function TicketsAndLogsPage() {
         </button>
         <button type="button" onClick={() => setTab('logs')} className={`cx-tab${tab === 'logs' ? ' active' : ''}`}>
           Nhật ký phân tích AI
-          <span className="cx-tab-count">{responses.length}</span>
+          <span className="cx-tab-count">{filteredResponses.length}</span>
         </button>
       </div>
 
@@ -154,7 +196,28 @@ export default function TicketsAndLogsPage() {
               <h2 className="cx-h2">Danh sách phiếu hỗ trợ</h2>
               <span className="cx-tab-count">{filteredTickets.length}</span>
             </div>
-            <div style={{ display: 'flex', gap: 6 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <input
+                  type="date"
+                  value={selectedDate}
+                  onChange={(e) => setSelectedDate(e.target.value)}
+                  className="cx-input"
+                  style={{ width: 148, minHeight: 28, height: 28, padding: '0 8px', fontSize: 12 }}
+                  title="Lọc theo ngày"
+                />
+                {selectedDate && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDate('')}
+                    className="cx-btn cx-btn-secondary cx-btn-sm"
+                    style={{ padding: '0 7px' }}
+                    title="Bỏ lọc ngày"
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
               {(['all', 'open', 'resolved'] as const).map((f) => (
                 <button
                   key={f}
@@ -169,7 +232,9 @@ export default function TicketsAndLogsPage() {
           </div>
 
           {filteredTickets.length === 0 ? (
-            <div style={{ fontSize: 13, color: 'var(--muted)' }}>Chưa có phiếu hỗ trợ nào.</div>
+            <div style={{ fontSize: 13, color: 'var(--muted)' }}>
+              {selectedDate ? 'Không có phiếu hỗ trợ nào trong ngày đã chọn.' : 'Chưa có phiếu hỗ trợ nào.'}
+            </div>
           ) : (
             <div style={{ display: 'grid', gap: 10 }}>
               {filteredTickets.map((t) => {
@@ -185,7 +250,7 @@ export default function TicketsAndLogsPage() {
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                         <span className={`cx-badge ${done ? 'green' : 'rose'}`}>
                           <span className="cx-badge-dot" />
                           {done ? 'Đã xử lý' : 'Đang mở'}
@@ -195,6 +260,9 @@ export default function TicketsAndLogsPage() {
                         </span>
                         <span style={{ fontSize: 12, color: 'var(--muted)' }}>
                           Phụ trách: {t.assignee_id ?? 'CTV'}
+                        </span>
+                        <span className="cx-badge" style={{ fontSize: 11 }}>
+                          {formatDateTimeVN(t.created_at)}
                         </span>
                       </div>
                       {!done && (
@@ -226,15 +294,40 @@ export default function TicketsAndLogsPage() {
         </section>
       ) : (
         <section className="cx-card">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-            <h2 className="cx-h2">Nhật ký phân tích AI</h2>
-            <span className="cx-tab-count">{responses.length}</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <h2 className="cx-h2">Nhật ký phân tích AI</h2>
+              <span className="cx-tab-count">{filteredResponses.length}</span>
+            </div>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <input
+                type="date"
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                className="cx-input"
+                style={{ width: 148, minHeight: 28, height: 28, padding: '0 8px', fontSize: 12 }}
+                title="Lọc theo ngày"
+              />
+              {selectedDate && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedDate('')}
+                  className="cx-btn cx-btn-secondary cx-btn-sm"
+                  style={{ padding: '0 7px' }}
+                  title="Bỏ lọc ngày"
+                >
+                  ×
+                </button>
+              )}
+            </div>
           </div>
-          {responses.length === 0 ? (
-            <div style={{ fontSize: 13, color: 'var(--muted)' }}>Chưa có dữ liệu phân tích AI.</div>
+          {filteredResponses.length === 0 ? (
+            <div style={{ fontSize: 13, color: 'var(--muted)' }}>
+              {selectedDate ? 'Không có nhật ký AI nào trong ngày đã chọn.' : 'Chưa có dữ liệu phân tích AI.'}
+            </div>
           ) : (
             <div style={{ display: 'grid', gap: 12 }}>
-              {responses.map((r) => {
+              {filteredResponses.map((r) => {
                 const isMatched = r.validation_status === 'grounded';
                 return (
                   <div
@@ -261,7 +354,7 @@ export default function TicketsAndLogsPage() {
                         )}
                       </div>
                       <span style={{ fontSize: 12, color: 'var(--muted)' }}>
-                        {r.model} • {r.latency_ms}ms
+                        {formatDateTimeVN(r.created_at)} • {r.latency_ms}ms
                       </span>
                     </div>
 

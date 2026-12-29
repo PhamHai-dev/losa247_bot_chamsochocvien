@@ -375,7 +375,7 @@ async def student_opt_out(req: OptOutRequest, db: AsyncSession = Depends(get_db)
 
 @router.get("/tickets", dependencies=[Depends(verify_service_token)])
 async def list_tickets(state: str | None = None, db: AsyncSession = Depends(get_db)):
-    stmt = select(SupportTicket).order_by(SupportTicket.created_at.desc()).limit(50)
+    stmt = select(SupportTicket).order_by(SupportTicket.created_at.desc()).limit(200)
     if state:
         stmt = stmt.where(SupportTicket.state == state)
     tickets = (await db.execute(stmt)).scalars().all()
@@ -429,7 +429,7 @@ async def feedback_stats(db: AsyncSession = Depends(get_db)):
 
 @router.get("/ai-responses", dependencies=[Depends(verify_service_token)])
 async def list_ai_responses(db: AsyncSession = Depends(get_db)):
-    stmt = select(AIResponse).order_by(AIResponse.created_at.desc()).limit(25)
+    stmt = select(AIResponse).order_by(AIResponse.created_at.desc()).limit(100)
     rows = (await db.execute(stmt)).scalars().all()
     results = []
     for r in rows:
