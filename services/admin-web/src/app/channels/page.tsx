@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { IconPlus, IconUpload } from '../../components/Icons';
 
 type ConfiguredGroup = {
   group_id: string;
@@ -45,18 +46,15 @@ export default function ChannelsPage() {
   const [state, setState] = useState<ChannelsState | null>(null);
   const [notice, setNotice] = useState('');
 
-  // Zalo Cookie fallback
   const [showZaloCookie, setShowZaloCookie] = useState(false);
   const [zaloCookie, setZaloCookie] = useState('');
   const [zaloImei, setZaloImei] = useState('');
   const [zaloUa, setZaloUa] = useState('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36');
 
-  // FB Cookie login
   const [fbCookiesJson, setFbCookiesJson] = useState('');
   const [fbProxyUrl, setFbProxyUrl] = useState('');
   const [fbLoggingIn, setFbLoggingIn] = useState(false);
 
-  // Manual group add
   const [manualPlatform, setManualPlatform] = useState<'zalo' | 'facebook'>('zalo');
   const [manualGroupId, setManualGroupId] = useState('');
   const [manualGroupName, setManualGroupName] = useState('');
@@ -73,7 +71,7 @@ export default function ChannelsPage() {
 
   useEffect(() => {
     refresh();
-    const timer = setInterval(refresh, 3000);
+    const timer = setInterval(refresh, 3500);
     return () => clearInterval(timer);
   }, [refresh]);
 
@@ -98,20 +96,20 @@ export default function ChannelsPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     setFbCookiesJson(await file.text());
-    setNotice(`Đã nạp file "${file.name}". Bấm "Kết nối Facebook Live" để đăng nhập.`);
+    setNotice(`Đã nạp "${file.name}".`);
     e.target.value = '';
   }
 
   async function handleFbLogin() {
     if (!fbCookiesJson.trim()) {
-      setNotice('Vui lòng dán nội dung Cookies JSON hoặc tải file cookies.json lên.');
+      setNotice('Vui lòng dán Cookies JSON hoặc tải file cookies.json.');
       return;
     }
     setFbLoggingIn(true);
     try {
       await callAction(
         { action: 'fb_cookie_login', cookies_json: fbCookiesJson, proxy_url: fbProxyUrl },
-        'Đã kết nối Facebook cá nhân LIVE thành công!'
+        'Đã kết nối Facebook Live!'
       );
     } finally {
       setFbLoggingIn(false);
@@ -127,112 +125,120 @@ export default function ChannelsPage() {
   const zaloDmOn = state?.configured?.dm_enabled?.zalo ?? true;
   const fbDmOn = state?.configured?.dm_enabled?.facebook ?? true;
   const qr = state?.zalo?.qr;
+  const totalGroups = (state?.zalo?.live_groups?.length ?? 0) + (state?.facebook?.live_groups?.length ?? 0);
 
   return (
-    <main style={{ maxWidth: 1180, margin: '0 auto', padding: '24px 28px' }}>
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
-        <h1 style={{ margin: 0, fontSize: 22, color: '#0f2942' }}>Kết nối Kênh &amp; Nhóm lớp</h1>
-      </header>
+    <main className="cx-page">
+      <div className="cx-page-header">
+        <h1 className="cx-h1">Kết nối &amp; Nhóm</h1>
+      </div>
 
-      {/* Clean 2-Tab Switcher */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-        <button type="button" onClick={() => setTab('accounts')} style={tab === 'accounts' ? activeTab : idleTab}>
-          1. Tài khoản kết nối &amp; DM 1-1
+      {/* Cognexa Underline Tabs */}
+      <div className="cx-tabs">
+        <button type="button" onClick={() => setTab('accounts')} className={`cx-tab${tab === 'accounts' ? ' active' : ''}`}>
+          Tài khoản &amp; DM 1-1
         </button>
-        <button type="button" onClick={() => setTab('groups')} style={tab === 'groups' ? activeTab : idleTab}>
-          2. Nhóm lớp &amp; Group Nội Bộ ({(state?.zalo?.live_groups?.length ?? 0) + (state?.facebook?.live_groups?.length ?? 0)})
+        <button type="button" onClick={() => setTab('groups')} className={`cx-tab${tab === 'groups' ? ' active' : ''}`}>
+          Nhóm lớp &amp; Nội Bộ
+          <span className="cx-tab-count">{totalGroups}</span>
         </button>
       </div>
 
-      {notice && (
-        <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1e3a8a', padding: '10px 14px', borderRadius: 8, marginBottom: 14, fontSize: 13, fontWeight: 600 }}>
-          {notice}
-        </div>
-      )}
+      {notice && <div className="cx-notice">{notice}</div>}
 
       {tab === 'accounts' ? (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 16, alignItems: 'start' }}>
-          {/* ZALO ACCOUNT */}
-          <section style={card}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <div>
-                <h2 style={{ margin: 0, fontSize: 16, color: '#0068FF' }}>Zalo Cá Nhân (zca-js)</h2>
-                <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
-                  {zaloLive ? `UID: ${state?.zalo?.health?.own_id ?? '-'}` : 'Chưa kết nối tài khoản thật'}
+        <div className="cx-grid-2">
+          {/* Zalo Card */}
+          <section className="cx-card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span className="cx-avatar" style={{ background: 'var(--blue-soft)', color: 'var(--blue)' }}>ZL</span>
+                <div>
+                  <h2 className="cx-h2">Zalo Cá Nhân</h2>
+                  <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+                    {zaloLive ? `UID: ${state?.zalo?.health?.own_id ?? '-'}` : 'Chưa kết nối'}
+                  </div>
                 </div>
               </div>
-              <span style={badgeStyle(zaloLive)}>{zaloLive ? 'LIVE' : 'MOCK'}</span>
+              <span className={`cx-badge ${zaloLive ? 'green' : ''}`}>
+                <span className="cx-badge-dot" />
+                {zaloLive ? 'LIVE' : 'MOCK'}
+              </span>
             </div>
 
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
               <button
                 type="button"
-                onClick={() => callAction({ action: 'zalo_qr_start' }, 'Đang tạo mã QR Zalo — mở app Zalo điện thoại để quét!')}
-                style={{ ...primaryBtn, background: '#0068FF' }}
+                onClick={() => callAction({ action: 'zalo_qr_start' }, 'Đang tạo mã QR Zalo...')}
+                className="cx-btn cx-btn-primary"
               >
-                📱 Tạo mã QR Zalo
+                Tạo mã QR Zalo
               </button>
-              <button type="button" onClick={() => setShowZaloCookie(!showZaloCookie)} style={secBtn}>
-                {showZaloCookie ? 'Ẩn Cookie' : 'Nhập Cookie + IMEI'}
+              <button type="button" onClick={() => setShowZaloCookie(!showZaloCookie)} className="cx-btn cx-btn-secondary">
+                {showZaloCookie ? 'Ẩn Cookie' : 'Cookie + IMEI'}
               </button>
               {zaloLive && (
                 <button
                   type="button"
                   onClick={() => callAction({ action: 'zalo_logout', delete_session: true }, 'Đã đăng xuất Zalo.')}
-                  style={dangerBtn}
+                  className="cx-btn cx-btn-danger"
                 >
                   Đăng xuất
                 </button>
               )}
             </div>
 
-            {/* DM 1-1 Setting Row */}
-            <div style={settingRow}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Tin nhắn riêng (DM 1-1)</div>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '10px 12px',
+                borderRadius: 8,
+                background: 'var(--surface-alt)',
+                border: '1px solid var(--border)',
+              }}
+            >
+              <span style={{ fontSize: 13, fontWeight: 500 }}>Tin nhắn riêng (DM 1-1)</span>
               <button
                 type="button"
                 onClick={() =>
                   callAction(
                     { action: 'set_dm_config', platform: 'zalo', enabled: !zaloDmOn },
-                    !zaloDmOn ? 'Đã BẬT DM 1-1 Zalo.' : 'Đã TẮT DM 1-1 Zalo.'
+                    !zaloDmOn ? 'Đã bật DM 1-1 Zalo.' : 'Đã tắt DM 1-1 Zalo.'
                   )
                 }
-                style={zaloDmOn ? activeGreenBtn : secSmallBtn}
+                className={`cx-btn cx-btn-sm ${zaloDmOn ? 'cx-btn-green' : 'cx-btn-secondary'}`}
               >
-                {zaloDmOn ? '🔓 Đang bật' : '🔒 Đang tắt'}
+                {zaloDmOn ? 'Đang bật' : 'Đang tắt'}
               </button>
             </div>
 
             {qr && qr.status !== 'idle' && qr.status !== 'connected' && (
-              <div style={{ marginTop: 12, padding: 12, borderRadius: 8, border: '1px solid #bfdbfe', background: '#f8fafc', textAlign: 'center' }}>
-                <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 8, color: '#1e3a8a' }}>
-                  Trạng thái QR: {qr.status} {qr.scannedName ? `(${qr.scannedName})` : ''}
+              <div style={{ marginTop: 14, padding: 14, borderRadius: 8, border: '1px solid var(--primary-border)', background: 'var(--surface-alt)', textAlign: 'center' }}>
+                <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--primary)', marginBottom: 8 }}>
+                  QR: {qr.status} {qr.scannedName ? `(${qr.scannedName})` : ''}
                 </div>
                 {qr.image && (
                   <img
                     src={qr.image.startsWith('data:') ? qr.image : `data:image/png;base64,${qr.image}`}
                     alt="Zalo QR"
-                    style={{ width: 200, height: 200, borderRadius: 8, background: '#fff', padding: 6 }}
+                    style={{ width: 196, height: 196, borderRadius: 8, background: '#fff', padding: 6 }}
                   />
                 )}
-                {qr.error && <div style={{ color: '#dc2626', fontSize: 12, marginTop: 6 }}>{qr.error}</div>}
+                {qr.error && <div style={{ color: 'var(--rose)', fontSize: 12, marginTop: 6 }}>{qr.error}</div>}
               </div>
             )}
 
             {showZaloCookie && (
-              <div style={{ display: 'grid', gap: 8, marginTop: 12, padding: 12, borderRadius: 8, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
-                <textarea rows={3} value={zaloCookie} onChange={(e) => setZaloCookie(e.target.value)} placeholder="Dán Zalo Cookie JSON..." style={input} />
-                <input value={zaloImei} onChange={(e) => setZaloImei(e.target.value)} placeholder="IMEI..." style={input} />
-                <input value={zaloUa} onChange={(e) => setZaloUa(e.target.value)} placeholder="User-Agent..." style={input} />
+              <div style={{ display: 'grid', gap: 8, marginTop: 14, padding: 12, borderRadius: 8, background: 'var(--surface-alt)', border: '1px solid var(--border)' }}>
+                <textarea rows={3} value={zaloCookie} onChange={(e) => setZaloCookie(e.target.value)} placeholder="Zalo Cookie JSON..." className="cx-input" />
+                <input value={zaloImei} onChange={(e) => setZaloImei(e.target.value)} placeholder="IMEI..." className="cx-input" />
+                <input value={zaloUa} onChange={(e) => setZaloUa(e.target.value)} placeholder="User-Agent..." className="cx-input" />
                 <button
                   type="button"
-                  onClick={() =>
-                    callAction(
-                      { action: 'zalo_cookie_login', cookie: zaloCookie, imei: zaloImei, userAgent: zaloUa },
-                      'Đã kết nối Zalo bằng Cookie!'
-                    )
-                  }
-                  style={primaryBtn}
+                  onClick={() => callAction({ action: 'zalo_cookie_login', cookie: zaloCookie, imei: zaloImei, userAgent: zaloUa }, 'Đã kết nối Zalo!')}
+                  className="cx-btn cx-btn-primary"
                 >
                   Kết nối Zalo
                 </button>
@@ -240,44 +246,51 @@ export default function ChannelsPage() {
             )}
 
             {state?.zalo?.health?.last_error && (
-              <p style={{ color: '#b91c1c', fontSize: 12, margin: '10px 0 0' }}>Cảnh báo: {state.zalo.health.last_error}</p>
+              <p style={{ color: 'var(--rose)', fontSize: 12, margin: '10px 0 0' }}>{state.zalo.health.last_error}</p>
             )}
           </section>
 
-          {/* FACEBOOK ACCOUNT */}
-          <section style={card}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <div>
-                <h2 style={{ margin: 0, fontSize: 16, color: '#1877F2' }}>Facebook Cá Nhân (fbchat-muqit)</h2>
-                <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
-                  {fbLive ? `UID: ${state?.facebook?.health?.uid ?? '-'} (${state?.facebook?.health?.name ?? ''})` : 'Chưa kết nối tài khoản thật'}
+          {/* Facebook Card */}
+          <section className="cx-card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span className="cx-avatar" style={{ background: 'var(--primary-soft)', color: 'var(--primary)' }}>FB</span>
+                <div>
+                  <h2 className="cx-h2">Facebook Cá Nhân</h2>
+                  <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+                    {fbLive ? `UID: ${state?.facebook?.health?.uid ?? '-'}` : 'Chưa kết nối'}
+                  </div>
                 </div>
               </div>
-              <span style={badgeStyle(fbLive)}>{fbLive ? 'LIVE' : 'MOCK'}</span>
+              <span className={`cx-badge ${fbLive ? 'green' : ''}`}>
+                <span className="cx-badge-dot" />
+                {fbLive ? 'LIVE' : 'MOCK'}
+              </span>
             </div>
 
-            <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
-              <input value={fbProxyUrl} onChange={(e) => setFbProxyUrl(e.target.value)} placeholder="Static Proxy VN (tùy chọn: http://user:pass@ip:port)" style={input} />
+            <div style={{ display: 'grid', gap: 8, marginBottom: 14 }}>
+              <input value={fbProxyUrl} onChange={(e) => setFbProxyUrl(e.target.value)} placeholder="Static Proxy VN (http://user:pass@ip:port)" className="cx-input" />
               <textarea
                 rows={3}
                 value={fbCookiesJson}
                 onChange={(e) => setFbCookiesJson(e.target.value)}
-                placeholder='Dán JSON Cookies Facebook (C3C / Cookie-Editor)...'
-                style={{ ...input, fontFamily: 'monospace', fontSize: 12 }}
+                placeholder="Dán JSON Cookies Facebook..."
+                className="cx-input"
+                style={{ fontFamily: 'monospace', fontSize: 12 }}
               />
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button type="button" disabled={fbLoggingIn} onClick={handleFbLogin} style={{ ...primaryBtn, background: '#1877F2' }}>
-                  {fbLoggingIn ? 'Đang kết nối...' : '🔗 Kết nối Facebook Live'}
+                <button type="button" disabled={fbLoggingIn} onClick={handleFbLogin} className="cx-btn cx-btn-primary">
+                  {fbLoggingIn ? 'Đang kết nối...' : 'Kết nối Facebook Live'}
                 </button>
-                <label style={{ ...secBtn, display: 'inline-block' }}>
-                  📂 Tải cookies.json
+                <label className="cx-btn cx-btn-secondary">
+                  <IconUpload size={13} /> Tải cookies.json
                   <input type="file" accept=".json,.txt" onChange={handleFbFileUpload} style={{ display: 'none' }} />
                 </label>
                 {fbLive && (
                   <button
                     type="button"
                     onClick={() => callAction({ action: 'fb_logout', delete_cookies: true }, 'Đã đăng xuất Facebook.')}
-                    style={dangerBtn}
+                    className="cx-btn cx-btn-danger"
                   >
                     Đăng xuất
                   </button>
@@ -285,173 +298,210 @@ export default function ChannelsPage() {
               </div>
             </div>
 
-            {/* DM 1-1 Setting Row */}
-            <div style={settingRow}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Tin nhắn riêng (DM 1-1)</div>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '10px 12px',
+                borderRadius: 8,
+                background: 'var(--surface-alt)',
+                border: '1px solid var(--border)',
+              }}
+            >
+              <span style={{ fontSize: 13, fontWeight: 500 }}>Tin nhắn riêng (DM 1-1)</span>
               <button
                 type="button"
                 onClick={() =>
                   callAction(
                     { action: 'set_dm_config', platform: 'facebook', enabled: !fbDmOn },
-                    !fbDmOn ? 'Đã BẬT DM 1-1 Facebook.' : 'Đã TẮT DM 1-1 Facebook.'
+                    !fbDmOn ? 'Đã bật DM 1-1 Facebook.' : 'Đã tắt DM 1-1 Facebook.'
                   )
                 }
-                style={fbDmOn ? activeGreenBtn : secSmallBtn}
+                className={`cx-btn cx-btn-sm ${fbDmOn ? 'cx-btn-green' : 'cx-btn-secondary'}`}
               >
-                {fbDmOn ? '🔓 Đang bật' : '🔒 Đang tắt'}
+                {fbDmOn ? 'Đang bật' : 'Đang tắt'}
               </button>
             </div>
 
             {state?.facebook?.health?.last_error && (
-              <p style={{ color: '#b91c1c', fontSize: 12, margin: '10px 0 0' }}>Cảnh báo: {state.facebook.health.last_error}</p>
+              <p style={{ color: 'var(--rose)', fontSize: 12, margin: '10px 0 0' }}>{state.facebook.health.last_error}</p>
             )}
           </section>
         </div>
       ) : (
         <div style={{ display: 'grid', gap: 16 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 16, alignItems: 'start' }}>
-            {/* ZALO GROUPS */}
-            <section style={card}>
-              <div style={{ fontWeight: 700, fontSize: 15, color: '#0068FF', marginBottom: 4 }}>
-                Nhóm Zalo ({state?.zalo?.live_groups?.length ?? 0})
+          <div className="cx-grid-2">
+            {/* Zalo Groups */}
+            <section className="cx-card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <h2 className="cx-h2">Nhóm Zalo ({state?.zalo?.live_groups?.length ?? 0})</h2>
+                <span className="cx-badge blue">Nội Bộ: {state?.configured?.internal_groups?.zalo ?? '—'}</span>
               </div>
-              <div style={{ fontSize: 12, color: '#64748b', marginBottom: 10 }}>
-                Group Nội Bộ nhận ping: <code>{state?.configured?.internal_groups?.zalo ?? '-'}</code>
-              </div>
-              <div style={{ display: 'grid', gap: 6, maxHeight: 420, overflowY: 'auto' }}>
-                {(state?.zalo?.live_groups ?? []).map((g) => {
-                  const cfg = findConfigured('zalo', g.id);
-                  const isEnabled = Boolean(cfg?.enabled);
-                  const isInternal = state?.configured?.internal_groups?.zalo === g.id;
-                  return (
-                    <div key={g.id} style={groupRow}>
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ fontWeight: 700, fontSize: 13 }}>{g.name}</div>
-                        <div style={{ fontSize: 11, color: '#64748b' }}>ID: {g.id} • {g.total_member} TV</div>
+              <div style={{ display: 'grid', gap: 8, maxHeight: 430, overflowY: 'auto' }}>
+                {(state?.zalo?.live_groups ?? []).length === 0 ? (
+                  <div style={{ fontSize: 13, color: 'var(--muted)' }}>Chưa có nhóm Zalo nào.</div>
+                ) : (
+                  (state?.zalo?.live_groups ?? []).map((g) => {
+                    const cfg = findConfigured('zalo', g.id);
+                    const isEnabled = Boolean(cfg?.enabled);
+                    const isInternal = state?.configured?.internal_groups?.zalo === g.id;
+                    return (
+                      <div
+                        key={g.id}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: 8,
+                          padding: '9px 11px',
+                          borderRadius: 8,
+                          background: 'var(--surface-alt)',
+                          border: '1px solid var(--border)',
+                        }}
+                      >
+                        <div style={{ minWidth: 0 }}>
+                          <div className="cx-ellipsis" style={{ fontWeight: 600, fontSize: 13 }}>{g.name}</div>
+                          <div style={{ fontSize: 11, color: 'var(--muted)' }}>{g.id} • {g.total_member} TV</div>
+                        </div>
+                        <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', alignItems: 'center', flexShrink: 0 }}>
+                          <select
+                            value={cfg?.course_id || 'course-general'}
+                            onChange={(e) =>
+                              callAction(
+                                { action: 'upsert_group', platform: 'zalo', external_group_id: g.id, display_name: g.name, course_id: e.target.value, enabled: isEnabled },
+                                `Đã đổi bộ môn "${g.name}".`
+                              )
+                            }
+                            className="cx-input"
+                            style={{ width: 122, minHeight: 28, padding: '2px 6px', fontSize: 11 }}
+                          >
+                            {COURSE_OPTIONS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              callAction(
+                                { action: 'upsert_group', platform: 'zalo', external_group_id: g.id, display_name: g.name, course_id: cfg?.course_id || 'course-general', enabled: !isEnabled },
+                                `${!isEnabled ? 'Đã bật' : 'Đã tắt'} Bot trong "${g.name}".`
+                              )
+                            }
+                            className={`cx-btn cx-btn-sm ${isEnabled ? 'cx-btn-green' : 'cx-btn-secondary'}`}
+                          >
+                            {isEnabled ? '✓ Bật' : 'Bật Bot'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              callAction(
+                                { action: 'set_internal_group', platform: 'zalo', external_group_id: g.id, display_name: g.name },
+                                `Đã đặt "${g.name}" làm Group Nội Bộ Zalo.`
+                              )
+                            }
+                            className={`cx-btn cx-btn-sm ${isInternal ? 'cx-btn-danger' : 'cx-btn-secondary'}`}
+                          >
+                            Nội Bộ
+                          </button>
+                        </div>
                       </div>
-                      <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', alignItems: 'center' }}>
-                        <select
-                          value={cfg?.course_id || 'course-general'}
-                          onChange={(e) =>
-                            callAction(
-                              { action: 'upsert_group', platform: 'zalo', external_group_id: g.id, display_name: g.name, course_id: e.target.value, enabled: isEnabled },
-                              `Đã đổi bộ môn cho "${g.name}".`
-                            )
-                          }
-                          style={secSmallBtn}
-                        >
-                          {COURSE_OPTIONS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-                        </select>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            callAction(
-                              { action: 'upsert_group', platform: 'zalo', external_group_id: g.id, display_name: g.name, course_id: cfg?.course_id || 'course-general', enabled: !isEnabled },
-                              `${!isEnabled ? 'Đã BẬT' : 'Đã TẮT'} Bot trong "${g.name}".`
-                            )
-                          }
-                          style={isEnabled ? activeGreenBtn : secSmallBtn}
-                        >
-                          {isEnabled ? '✓ Bật Bot' : 'Bật Bot'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            callAction(
-                              { action: 'set_internal_group', platform: 'zalo', external_group_id: g.id, display_name: g.name },
-                              `Đã đặt "${g.name}" làm Group Nội Bộ Zalo.`
-                            )
-                          }
-                          style={isInternal ? activeRedBtn : secSmallBtn}
-                        >
-                          {isInternal ? '🔔 Nội Bộ' : 'Nội Bộ'}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                )}
               </div>
             </section>
 
-            {/* FACEBOOK GROUPS */}
-            <section style={card}>
-              <div style={{ fontWeight: 700, fontSize: 15, color: '#1877F2', marginBottom: 4 }}>
-                Nhóm Messenger ({state?.facebook?.live_groups?.length ?? 0})
+            {/* Facebook Groups */}
+            <section className="cx-card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <h2 className="cx-h2">Nhóm Messenger ({state?.facebook?.live_groups?.length ?? 0})</h2>
+                <span className="cx-badge violet">Nội Bộ: {state?.configured?.internal_groups?.facebook ?? '—'}</span>
               </div>
-              <div style={{ fontSize: 12, color: '#64748b', marginBottom: 10 }}>
-                Group Nội Bộ nhận ping: <code>{state?.configured?.internal_groups?.facebook ?? '-'}</code>
-              </div>
-              <div style={{ display: 'grid', gap: 6, maxHeight: 420, overflowY: 'auto' }}>
-                {(state?.facebook?.live_groups ?? []).map((g) => {
-                  const cfg = findConfigured('facebook', g.id);
-                  const isEnabled = Boolean(cfg?.enabled);
-                  const isInternal = state?.configured?.internal_groups?.facebook === g.id;
-                  return (
-                    <div key={g.id} style={groupRow}>
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ fontWeight: 700, fontSize: 13 }}>{g.name}</div>
-                        <div style={{ fontSize: 11, color: '#64748b' }}>ID: {g.id}</div>
+              <div style={{ display: 'grid', gap: 8, maxHeight: 430, overflowY: 'auto' }}>
+                {(state?.facebook?.live_groups ?? []).length === 0 ? (
+                  <div style={{ fontSize: 13, color: 'var(--muted)' }}>Chưa có nhóm Messenger nào.</div>
+                ) : (
+                  (state?.facebook?.live_groups ?? []).map((g) => {
+                    const cfg = findConfigured('facebook', g.id);
+                    const isEnabled = Boolean(cfg?.enabled);
+                    const isInternal = state?.configured?.internal_groups?.facebook === g.id;
+                    return (
+                      <div
+                        key={g.id}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: 8,
+                          padding: '9px 11px',
+                          borderRadius: 8,
+                          background: 'var(--surface-alt)',
+                          border: '1px solid var(--border)',
+                        }}
+                      >
+                        <div style={{ minWidth: 0 }}>
+                          <div className="cx-ellipsis" style={{ fontWeight: 600, fontSize: 13 }}>{g.name}</div>
+                          <div style={{ fontSize: 11, color: 'var(--muted)' }}>{g.id}</div>
+                        </div>
+                        <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', alignItems: 'center', flexShrink: 0 }}>
+                          <select
+                            value={cfg?.course_id || 'course-general'}
+                            onChange={(e) =>
+                              callAction(
+                                { action: 'upsert_group', platform: 'facebook', external_group_id: g.id, display_name: g.name, course_id: e.target.value, enabled: isEnabled },
+                                `Đã đổi bộ môn "${g.name}".`
+                              )
+                            }
+                            className="cx-input"
+                            style={{ width: 122, minHeight: 28, padding: '2px 6px', fontSize: 11 }}
+                          >
+                            {COURSE_OPTIONS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              callAction(
+                                { action: 'upsert_group', platform: 'facebook', external_group_id: g.id, display_name: g.name, course_id: cfg?.course_id || 'course-general', enabled: !isEnabled },
+                                `${!isEnabled ? 'Đã bật' : 'Đã tắt'} Bot trong "${g.name}".`
+                              )
+                            }
+                            className={`cx-btn cx-btn-sm ${isEnabled ? 'cx-btn-green' : 'cx-btn-secondary'}`}
+                          >
+                            {isEnabled ? '✓ Bật' : 'Bật Bot'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              callAction(
+                                { action: 'set_internal_group', platform: 'facebook', external_group_id: g.id, display_name: g.name },
+                                `Đã đặt "${g.name}" làm Group Nội Bộ Messenger.`
+                              )
+                            }
+                            className={`cx-btn cx-btn-sm ${isInternal ? 'cx-btn-danger' : 'cx-btn-secondary'}`}
+                          >
+                            Nội Bộ
+                          </button>
+                        </div>
                       </div>
-                      <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', alignItems: 'center' }}>
-                        <select
-                          value={cfg?.course_id || 'course-general'}
-                          onChange={(e) =>
-                            callAction(
-                              { action: 'upsert_group', platform: 'facebook', external_group_id: g.id, display_name: g.name, course_id: e.target.value, enabled: isEnabled },
-                              `Đã đổi bộ môn cho "${g.name}".`
-                            )
-                          }
-                          style={secSmallBtn}
-                        >
-                          {COURSE_OPTIONS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-                        </select>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            callAction(
-                              { action: 'upsert_group', platform: 'facebook', external_group_id: g.id, display_name: g.name, course_id: cfg?.course_id || 'course-general', enabled: !isEnabled },
-                              `${!isEnabled ? 'Đã BẬT' : 'Đã TẮT'} Bot trong "${g.name}".`
-                            )
-                          }
-                          style={isEnabled ? activeGreenBtn : secSmallBtn}
-                        >
-                          {isEnabled ? '✓ Bật Bot' : 'Bật Bot'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            callAction(
-                              { action: 'set_internal_group', platform: 'facebook', external_group_id: g.id, display_name: g.name },
-                              `Đã đặt "${g.name}" làm Group Nội Bộ Messenger.`
-                            )
-                          }
-                          style={isInternal ? activeRedBtn : secSmallBtn}
-                        >
-                          {isInternal ? '🔔 Nội Bộ' : 'Nội Bộ'}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                )}
               </div>
             </section>
           </div>
 
-          {/* Manual Group ID fallback */}
-          <section style={card}>
-            <div style={{ fontWeight: 700, fontSize: 14, color: '#0f2942', marginBottom: 10 }}>
-              Thêm thủ công Group ID / Thread ID
-            </div>
+          {/* Manual Group ID */}
+          <section className="cx-card">
+            <h2 className="cx-h2" style={{ marginBottom: 12 }}>Thêm thủ công Group ID / Thread ID</h2>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <select value={manualPlatform} onChange={(e) => setManualPlatform(e.target.value as any)} style={{ ...input, width: 145 }}>
+              <select value={manualPlatform} onChange={(e) => setManualPlatform(e.target.value as any)} className="cx-input" style={{ width: 140 }}>
                 <option value="zalo">Zalo</option>
                 <option value="facebook">Messenger</option>
               </select>
-              <select value={manualCourseId} onChange={(e) => setManualCourseId(e.target.value)} style={{ ...input, width: 165 }}>
+              <select value={manualCourseId} onChange={(e) => setManualCourseId(e.target.value)} className="cx-input" style={{ width: 160 }}>
                 {COURSE_OPTIONS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
               </select>
-              <input value={manualGroupId} onChange={(e) => setManualGroupId(e.target.value)} placeholder="Group ID / Thread ID..." style={{ ...input, flex: 1, minWidth: 180 }} />
-              <input value={manualGroupName} onChange={(e) => setManualGroupName(e.target.value)} placeholder="Tên nhóm..." style={{ ...input, flex: 1, minWidth: 180 }} />
+              <input value={manualGroupId} onChange={(e) => setManualGroupId(e.target.value)} placeholder="Group ID / Thread ID..." className="cx-input" style={{ flex: 1, minWidth: 180 }} />
+              <input value={manualGroupName} onChange={(e) => setManualGroupName(e.target.value)} placeholder="Tên nhóm..." className="cx-input" style={{ flex: 1, minWidth: 180 }} />
               <button
                 type="button"
                 onClick={() => {
@@ -463,9 +513,9 @@ export default function ChannelsPage() {
                   setManualGroupId('');
                   setManualGroupName('');
                 }}
-                style={primaryBtn}
+                className="cx-btn cx-btn-primary"
               >
-                + Bật Bot
+                <IconPlus size={13} /> Bật Bot
               </button>
               <button
                 type="button"
@@ -478,9 +528,9 @@ export default function ChannelsPage() {
                   setManualGroupId('');
                   setManualGroupName('');
                 }}
-                style={dangerBtn}
+                className="cx-btn cx-btn-danger"
               >
-                🔔 Đặt Nội Bộ
+                Đặt Nội Bộ
               </button>
             </div>
           </section>
@@ -488,21 +538,4 @@ export default function ChannelsPage() {
       )}
     </main>
   );
-}
-
-const card: React.CSSProperties = { background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 10, padding: 16 };
-const input: React.CSSProperties = { width: '100%', boxSizing: 'border-box', padding: '8px 10px', borderRadius: 7, border: '1px solid #cbd5e1', fontSize: 13, background: '#ffffff' };
-const primaryBtn: React.CSSProperties = { padding: '8px 14px', borderRadius: 7, border: 'none', background: '#0f2942', color: '#ffffff', fontWeight: 700, fontSize: 13, cursor: 'pointer' };
-const secBtn: React.CSSProperties = { padding: '8px 12px', borderRadius: 7, border: '1px solid #cbd5e1', background: '#ffffff', color: '#0f172a', fontWeight: 600, fontSize: 13, cursor: 'pointer' };
-const dangerBtn: React.CSSProperties = { padding: '8px 12px', borderRadius: 7, border: '1px solid #fecaca', background: '#fee2e2', color: '#991b1b', fontWeight: 700, fontSize: 13, cursor: 'pointer' };
-const activeTab: React.CSSProperties = { padding: '9px 16px', borderRadius: 8, border: 'none', background: '#0f2942', color: '#ffffff', fontWeight: 700, fontSize: 13, cursor: 'pointer' };
-const idleTab: React.CSSProperties = { padding: '9px 16px', borderRadius: 8, border: '1px solid #cbd5e1', background: '#ffffff', color: '#334155', fontWeight: 600, fontSize: 13, cursor: 'pointer' };
-const settingRow: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 8, background: '#f8fafc', border: '1px solid #e2e8f0' };
-const groupRow: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 8, background: '#f8fafc', border: '1px solid #e2e8f0' };
-const secSmallBtn: React.CSSProperties = { padding: '4px 8px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#ffffff', color: '#0f172a', fontSize: 11, fontWeight: 600, cursor: 'pointer' };
-const activeGreenBtn: React.CSSProperties = { ...secSmallBtn, borderColor: '#16a34a', background: '#dcfce7', color: '#166534' };
-const activeRedBtn: React.CSSProperties = { ...secSmallBtn, borderColor: '#dc2626', background: '#dc2626', color: '#ffffff' };
-
-function badgeStyle(live: boolean): React.CSSProperties {
-  return { padding: '4px 10px', borderRadius: 99, fontSize: 11, fontWeight: 800, background: live ? '#dcfce7' : '#f1f5f9', color: live ? '#166534' : '#475569' };
 }

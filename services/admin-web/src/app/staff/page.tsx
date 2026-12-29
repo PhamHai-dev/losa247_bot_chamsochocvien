@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { IconPlus } from '../../components/Icons';
 
 type StaffMember = {
   staff_id: string;
@@ -18,6 +19,12 @@ type RecentSender = {
   group_label?: string;
   seen_at?: string;
 };
+
+function initials(name: string): string {
+  const parts = (name || 'GV').trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
 
 export default function StaffPage() {
   const [staff, setStaff] = useState<StaffMember[]>([]);
@@ -43,7 +50,7 @@ export default function StaffPage() {
 
   useEffect(() => {
     load();
-    const t = setInterval(load, 5000);
+    const t = setInterval(load, 6000);
     return () => clearInterval(t);
   }, [load]);
 
@@ -70,7 +77,7 @@ export default function StaffPage() {
       }),
     });
     if (res.ok) {
-      setNotice(editingId ? `Đã cập nhật "${name.trim()}".` : `Đã thêm "${name.trim()}" (${role}) vào danh sách!`);
+      setNotice(editingId ? `Đã cập nhật "${name.trim()}".` : `Đã thêm "${name.trim()}" (${role}).`);
       setEditingId(null);
       setUid('');
       setName('');
@@ -89,72 +96,64 @@ export default function StaffPage() {
       body: JSON.stringify({ action: 'delete_staff', staff_id: st.staff_id }),
     });
     if (res.ok) {
-      setNotice(`Đã xóa "${st.name}" khỏi danh sách bảo vệ.`);
+      setNotice(`Đã xóa "${st.name}".`);
       await load();
     }
   }
 
   return (
-    <main style={{ maxWidth: 1180, margin: '0 auto', padding: '24px 28px' }}>
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
-        <h1 style={{ margin: 0, fontSize: 22, color: '#0f2942' }}>Đội ngũ GV / TG / CTV</h1>
-        <span style={{ fontSize: 12, fontWeight: 700, padding: '6px 12px', borderRadius: 99, background: '#eff6ff', color: '#1d4ed8' }}>
+    <main className="cx-page">
+      <div className="cx-page-header">
+        <h1 className="cx-h1">Đội ngũ GV / TG / CTV</h1>
+        <span className="cx-badge violet">
+          <span className="cx-badge-dot" />
           {staff.length} nhân sự
         </span>
-      </header>
+      </div>
 
-      {notice && (
-        <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1e3a8a', padding: '10px 14px', borderRadius: 8, marginBottom: 14, fontSize: 13, fontWeight: 600 }}>
-          {notice}
-        </div>
-      )}
+      {notice && <div className="cx-notice">{notice}</div>}
 
-      {/* Add / Edit Form Card */}
-      <section style={{ ...card, marginBottom: 16 }}>
-        <h2 style={{ margin: '0 0 12px', fontSize: 15, color: '#0f2942' }}>
-          {editingId ? 'Chỉnh sửa thông tin nhân sự' : 'Thêm mới Giảng viên / Trợ giảng / CTV'}
+      {/* Add / Edit Card */}
+      <section className="cx-card" style={{ marginBottom: 16 }}>
+        <h2 className="cx-h2" style={{ marginBottom: 12 }}>
+          {editingId ? 'Chỉnh sửa nhân sự' : 'Thêm nhân sự'}
         </h2>
-        <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr 1fr 150px auto', gap: 10, alignItems: 'center' }}>
-          <select value={platform} onChange={(e) => setPlatform(e.target.value as 'zalo' | 'facebook')} style={input}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <select value={platform} onChange={(e) => setPlatform(e.target.value as 'zalo' | 'facebook')} className="cx-input" style={{ width: 135 }}>
             <option value="zalo">Zalo</option>
             <option value="facebook">Facebook</option>
           </select>
-          <input value={uid} onChange={(e) => setUid(e.target.value)} placeholder="UID tài khoản Zalo / FB..." style={input} />
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Họ tên (VD: Thầy Nam - AutoCAD)" style={input} />
-          <select value={role} onChange={(e) => setRole(e.target.value)} style={input}>
+          <input value={uid} onChange={(e) => setUid(e.target.value)} placeholder="UID tài khoản..." className="cx-input" style={{ flex: 1, minWidth: 180 }} />
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Họ tên GV / TG / CTV..." className="cx-input" style={{ flex: 1, minWidth: 180 }} />
+          <select value={role} onChange={(e) => setRole(e.target.value)} className="cx-input" style={{ width: 145 }}>
             <option value="Giảng viên">Giảng viên</option>
             <option value="Trợ giảng">Trợ giảng</option>
             <option value="CTV">CTV</option>
           </select>
-          <div style={{ display: 'flex', gap: 6 }}>
-            <button type="button" onClick={handleSave} style={primaryBtn}>
-              {editingId ? 'Lưu sửa' : '+ Thêm'}
+          <button type="button" onClick={handleSave} className="cx-btn cx-btn-primary">
+            <IconPlus size={14} /> {editingId ? 'Lưu sửa' : 'Thêm'}
+          </button>
+          {editingId && (
+            <button
+              type="button"
+              onClick={() => {
+                setEditingId(null);
+                setUid('');
+                setName('');
+                setRole('Giảng viên');
+              }}
+              className="cx-btn cx-btn-secondary"
+            >
+              Hủy
             </button>
-            {editingId && (
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingId(null);
-                  setUid('');
-                  setName('');
-                  setRole('Giảng viên');
-                }}
-                style={secBtn}
-              >
-                Hủy
-              </button>
-            )}
-          </div>
+          )}
         </div>
 
-        {/* 1-click picker from recent senders */}
         {recentSenders.length > 0 && (
-          <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #f1f5f9' }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 8 }}>
-              Người vừa nhắn gần đây
-            </div>
+          <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
+            <div className="cx-eyebrow" style={{ marginBottom: 8 }}>Người vừa nhắn gần đây</div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {recentSenders.slice(0, 15).map((rs) => (
+              {recentSenders.slice(0, 14).map((rs) => (
                 <button
                   key={`${rs.platform}:${rs.external_user_id}`}
                   type="button"
@@ -164,7 +163,7 @@ export default function StaffPage() {
                     setUid(rs.external_user_id);
                     setName(rs.name);
                   }}
-                  style={chipBtn}
+                  className="cx-btn cx-btn-secondary cx-btn-sm"
                 >
                   + [{rs.platform === 'zalo' ? 'Zalo' : 'FB'}] {rs.name} ({rs.external_user_id})
                 </button>
@@ -174,11 +173,14 @@ export default function StaffPage() {
         )}
       </section>
 
-      {/* Staff List Table */}
-      <section style={card}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-          <h2 style={{ margin: 0, fontSize: 15, color: '#0f2942' }}>Danh sách nhân sự hiện tại ({filtered.length})</h2>
-          <select value={filterPlatform} onChange={(e) => setFilterPlatform(e.target.value as any)} style={{ ...input, width: 170 }}>
+      {/* Staff Table */}
+      <section className="cx-card" style={{ padding: 0, overflow: 'hidden' }}>
+        <div style={{ padding: '14px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <h2 className="cx-h2">Danh sách nhân sự</h2>
+            <span className="cx-tab-count">{filtered.length}</span>
+          </div>
+          <select value={filterPlatform} onChange={(e) => setFilterPlatform(e.target.value as any)} className="cx-input" style={{ width: 165 }}>
             <option value="all">Tất cả nền tảng</option>
             <option value="zalo">Chỉ Zalo</option>
             <option value="facebook">Chỉ Facebook</option>
@@ -186,73 +188,73 @@ export default function StaffPage() {
         </div>
 
         {filtered.length === 0 ? (
-          <p style={{ fontSize: 13, color: '#64748b', margin: '8px 0' }}>
-            Chưa có nhân sự nào trong danh sách. Thêm mới ở khung phía trên để kích hoạt bảo vệ chống cướp lời.
-          </p>
+          <div style={{ padding: '20px', fontSize: 13, color: 'var(--muted)', borderTop: '1px solid var(--border)' }}>Chưa có nhân sự nào.</div>
         ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-            <thead>
-              <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left' }}>
-                <th style={th}>Họ tên</th>
-                <th style={th}>Nền tảng</th>
-                <th style={th}>Vai trò</th>
-                <th style={th}>UID tài khoản</th>
-                <th style={{ ...th, width: 140 }}>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((st) => (
-                <tr key={st.staff_id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                  <td style={{ ...td, fontWeight: 700, color: '#0f172a' }}>{st.name}</td>
-                  <td style={td}>
-                    <span style={badge(st.platform === 'zalo' ? '#dbeafe' : '#e0e7ff', st.platform === 'zalo' ? '#1d4ed8' : '#3730a3')}>
-                      {st.platform === 'zalo' ? 'Zalo' : 'Facebook'}
-                    </span>
-                  </td>
-                  <td style={td}>
-                    <span style={badge('#f1f5f9', '#334155')}>{st.role}</span>
-                  </td>
-                  <td style={{ ...td, fontFamily: 'monospace', color: '#475569' }}>{st.external_user_id}</td>
-                  <td style={td}>
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingId(st.staff_id);
-                          setPlatform(st.platform);
-                          setUid(st.external_user_id);
-                          setName(st.name);
-                          setRole(st.role);
-                        }}
-                        style={smallBtn}
-                      >
-                        Sửa
-                      </button>
-                      <button type="button" onClick={() => handleDelete(st)} style={delBtn}>
-                        Xóa
-                      </button>
-                    </div>
-                  </td>
+          <div className="cx-table-wrap">
+            <table className="cx-table">
+              <thead>
+                <tr>
+                  <th>Họ tên</th>
+                  <th style={{ width: 130 }}>Nền tảng</th>
+                  <th style={{ width: 130 }}>Vai trò</th>
+                  <th>UID tài khoản</th>
+                  <th style={{ width: 135 }}>Thao tác</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {filtered.map((st) => (
+                  <tr key={st.staff_id}>
+                    <td>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <span
+                          className="cx-avatar"
+                          style={{
+                            background: st.platform === 'zalo' ? 'var(--blue-soft)' : 'var(--primary-soft)',
+                            color: st.platform === 'zalo' ? 'var(--blue)' : 'var(--primary)',
+                          }}
+                        >
+                          {initials(st.name)}
+                        </span>
+                        <span style={{ fontWeight: 600 }}>{st.name}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span className={`cx-badge ${st.platform === 'zalo' ? 'blue' : 'violet'}`}>
+                        <span className="cx-badge-dot" />
+                        {st.platform === 'zalo' ? 'Zalo' : 'Facebook'}
+                      </span>
+                    </td>
+                    <td>
+                      <span className="cx-badge">{st.role}</span>
+                    </td>
+                    <td style={{ fontFamily: 'monospace', fontSize: 12, color: 'var(--secondary)' }}>{st.external_user_id}</td>
+                    <td>
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingId(st.staff_id);
+                            setPlatform(st.platform);
+                            setUid(st.external_user_id);
+                            setName(st.name);
+                            setRole(st.role);
+                          }}
+                          className="cx-btn cx-btn-secondary cx-btn-sm"
+                        >
+                          Sửa
+                        </button>
+                        <button type="button" onClick={() => handleDelete(st)} className="cx-btn cx-btn-danger cx-btn-sm">
+                          Xóa
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </main>
   );
-}
-
-const card: React.CSSProperties = { background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 10, padding: 16 };
-const input: React.CSSProperties = { width: '100%', boxSizing: 'border-box', padding: '8px 10px', borderRadius: 7, border: '1px solid #cbd5e1', fontSize: 13, background: '#ffffff' };
-const primaryBtn: React.CSSProperties = { padding: '8px 14px', borderRadius: 7, border: 'none', background: '#0f2942', color: '#ffffff', fontWeight: 700, fontSize: 13, cursor: 'pointer', whiteSpace: 'nowrap' };
-const secBtn: React.CSSProperties = { padding: '8px 12px', borderRadius: 7, border: '1px solid #cbd5e1', background: '#ffffff', color: '#0f172a', fontWeight: 600, fontSize: 13, cursor: 'pointer' };
-const chipBtn: React.CSSProperties = { padding: '5px 9px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#f8fafc', color: '#1e293b', fontSize: 12, cursor: 'pointer' };
-const smallBtn: React.CSSProperties = { padding: '4px 10px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#ffffff', color: '#0f172a', fontSize: 12, fontWeight: 600, cursor: 'pointer' };
-const delBtn: React.CSSProperties = { padding: '4px 10px', borderRadius: 6, border: '1px solid #fecaca', background: '#fee2e2', color: '#991b1b', fontSize: 12, fontWeight: 600, cursor: 'pointer' };
-const th: React.CSSProperties = { padding: '10px', fontSize: 12, fontWeight: 700, color: '#475569' };
-const td: React.CSSProperties = { padding: '10px' };
-
-function badge(bg: string, color: string): React.CSSProperties {
-  return { fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 99, background: bg, color };
 }

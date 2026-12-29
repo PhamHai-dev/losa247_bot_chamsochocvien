@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { IconCheck } from '../../components/Icons';
 
 type AIRespItem = {
   response_id: string;
@@ -31,7 +32,6 @@ type TicketItem = {
 };
 
 function formatTicketLines(rawSummary: string): Array<{ label?: string; text: string }> {
-  // Strip legacy "[Khớp 55% < 80%]" or "[intent]" prefixes
   const cleaned = (rawSummary || '')
     .replace(/^\s*\[Khớp\s+\d+%\s*<\s*\d+%\]\s*/i, '')
     .replace(/^\s*\[(?:privacy|shared_link|attachment_media|policy_restricted|complaint|qa_feedback[^\]]*)\]\s*/i, '')
@@ -45,7 +45,11 @@ function formatTicketLines(rawSummary: string): Array<{ label?: string; text: st
   return rawParts.map((part) => {
     const m = part.match(/^(Câu hỏi hiểu được|Câu hỏi|Lý do chuyển|Lý do|Nội dung)\s*:\s*(.*)$/i);
     if (m) {
-      const normalizedLabel = m[1].toLowerCase().startsWith('câu hỏi') ? 'Câu hỏi' : m[1].toLowerCase().startsWith('lý do') ? 'Lý do' : m[1];
+      const normalizedLabel = m[1].toLowerCase().startsWith('câu hỏi')
+        ? 'Câu hỏi'
+        : m[1].toLowerCase().startsWith('lý do')
+        ? 'Lý do'
+        : m[1];
       return { label: normalizedLabel, text: m[2].trim() };
     }
     return { text: part };
@@ -72,7 +76,7 @@ export default function TicketsAndLogsPage() {
 
   useEffect(() => {
     load();
-    const t = setInterval(load, 4000);
+    const t = setInterval(load, 5000);
     return () => clearInterval(t);
   }, [load]);
 
@@ -92,10 +96,12 @@ export default function TicketsAndLogsPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'unlock' }),
     });
-    setNotice('Đã mở khóa AI cho toàn bộ phiên hội thoại.');
+    setNotice('Đã mở khóa AI tất cả phiên.');
     await load();
   }
 
+  const openCount = tickets.filter((t) => t.state !== 'resolved').length;
+  const resolvedCount = tickets.length - openCount;
   const filteredTickets = tickets.filter((t) => {
     if (ticketFilter === 'open') return t.state !== 'resolved';
     if (ticketFilter === 'resolved') return t.state === 'resolved';
@@ -103,41 +109,58 @@ export default function TicketsAndLogsPage() {
   });
 
   return (
-    <main style={{ maxWidth: 1180, margin: '0 auto', padding: '24px 28px' }}>
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
-        <h1 style={{ margin: 0, fontSize: 22, color: '#0f2942' }}>Phiếu CTV &amp; Nhật ký AI</h1>
-        <button type="button" onClick={unlockAll} style={secBtn}>
-          🔓 Mở khóa AI tất cả
-        </button>
-      </header>
-
-      {/* Clean Tab Switcher */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-        <button type="button" onClick={() => setTab('tickets')} style={tab === 'tickets' ? activeTab : idleTab}>
-          ⚑ Phiếu chuyển CTV ({tickets.filter((t) => t.state !== 'resolved').length} đang mở)
-        </button>
-        <button type="button" onClick={() => setTab('logs')} style={tab === 'logs' ? activeTab : idleTab}>
-          ▤ Nhật ký phân tích AI ({responses.length})
+    <main className="cx-page">
+      <div className="cx-page-header">
+        <h1 className="cx-h1">Phiếu CTV &amp; Log AI</h1>
+        <button type="button" onClick={unlockAll} className="cx-btn cx-btn-secondary">
+          Mở khóa AI tất cả
         </button>
       </div>
 
-      {notice && (
-        <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1e3a8a', padding: '10px 14px', borderRadius: 8, marginBottom: 14, fontSize: 13, fontWeight: 600 }}>
-          {notice}
-        </div>
-      )}
+      {/* Cognexa Summary Counters Strip */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 18, fontSize: 13, marginBottom: 8, flexWrap: 'wrap' }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ width: 6, height: 6, borderRadius: 99, background: 'var(--primary)' }} />
+          <strong>{openCount}</strong> <span style={{ color: 'var(--secondary)' }}>Đang mở</span>
+        </span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ width: 6, height: 6, borderRadius: 99, background: 'var(--green)' }} />
+          <strong>{resolvedCount}</strong> <span style={{ color: 'var(--secondary)' }}>Đã xử lý</span>
+        </span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ width: 6, height: 6, borderRadius: 99, background: 'var(--blue)' }} />
+          <strong>{responses.length}</strong> <span style={{ color: 'var(--secondary)' }}>Log AI</span>
+        </span>
+      </div>
+
+      {/* Cognexa Underline Tabs */}
+      <div className="cx-tabs">
+        <button type="button" onClick={() => setTab('tickets')} className={`cx-tab${tab === 'tickets' ? ' active' : ''}`}>
+          Phiếu chuyển CTV
+          <span className="cx-tab-count">{openCount}</span>
+        </button>
+        <button type="button" onClick={() => setTab('logs')} className={`cx-tab${tab === 'logs' ? ' active' : ''}`}>
+          Nhật ký phân tích AI
+          <span className="cx-tab-count">{responses.length}</span>
+        </button>
+      </div>
+
+      {notice && <div className="cx-notice">{notice}</div>}
 
       {tab === 'tickets' ? (
-        <section style={card}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-            <h2 style={{ margin: 0, fontSize: 15, color: '#0f2942' }}>Danh sách phiếu hỗ trợ ({filteredTickets.length})</h2>
+        <section className="cx-card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <h2 className="cx-h2">Danh sách phiếu hỗ trợ</h2>
+              <span className="cx-tab-count">{filteredTickets.length}</span>
+            </div>
             <div style={{ display: 'flex', gap: 6 }}>
               {(['all', 'open', 'resolved'] as const).map((f) => (
                 <button
                   key={f}
                   type="button"
                   onClick={() => setTicketFilter(f)}
-                  style={ticketFilter === f ? activeChip : idleChip}
+                  className={`cx-btn cx-btn-sm ${ticketFilter === f ? 'cx-btn-primary' : 'cx-btn-secondary'}`}
                 >
                   {f === 'all' ? 'Tất cả' : f === 'open' ? 'Đang mở' : 'Đã xử lý'}
                 </button>
@@ -146,53 +169,69 @@ export default function TicketsAndLogsPage() {
           </div>
 
           {filteredTickets.length === 0 ? (
-            <p style={{ fontSize: 13, color: '#64748b' }}>Không có phiếu nào trong bộ lọc này.</p>
+            <div style={{ fontSize: 13, color: 'var(--muted)' }}>Chưa có phiếu hỗ trợ nào.</div>
           ) : (
             <div style={{ display: 'grid', gap: 10 }}>
-              {filteredTickets.map((t) => (
-                <div
-                  key={t.ticket_id}
-                  style={{
-                    border: '1px solid #e2e8f0',
-                    borderLeft: `4px solid ${t.state === 'resolved' ? '#16a34a' : '#dc2626'}`,
-                    borderRadius: 8,
-                    padding: 12,
-                    background: '#f8fafc',
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: t.state === 'resolved' ? '#166534' : '#b91c1c' }}>
-                      #{t.ticket_id.slice(0, 8)} • {t.state.toUpperCase()} • Phụ trách: {t.assignee_id ?? 'CTV'}
-                    </span>
-                    {t.state !== 'resolved' && (
-                      <button type="button" onClick={() => resolveTicket(t.ticket_id)} style={resolveBtn}>
-                        ✓ Đóng &amp; Mở khóa AI
-                      </button>
-                    )}
-                  </div>
-                  <div style={{ marginTop: 8, display: 'grid', gap: 6, fontSize: 13, color: '#1e293b', lineHeight: 1.5 }}>
-                    {formatTicketLines(t.summary).map((ln, idx) => (
-                      <div key={idx}>
-                        {ln.label ? (
-                          <>
-                            <strong style={{ color: '#0f2942' }}>{ln.label}:</strong> {ln.text}
-                          </>
-                        ) : (
-                          ln.text
-                        )}
+              {filteredTickets.map((t) => {
+                const done = t.state === 'resolved';
+                return (
+                  <div
+                    key={t.ticket_id}
+                    style={{
+                      border: '1px solid var(--border)',
+                      borderRadius: 9,
+                      padding: '13px 15px',
+                      background: 'var(--surface-alt)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span className={`cx-badge ${done ? 'green' : 'rose'}`}>
+                          <span className="cx-badge-dot" />
+                          {done ? 'Đã xử lý' : 'Đang mở'}
+                        </span>
+                        <span style={{ fontFamily: 'monospace', fontSize: 12, fontWeight: 600, color: 'var(--text)' }}>
+                          #{t.ticket_id.slice(0, 8)}
+                        </span>
+                        <span style={{ fontSize: 12, color: 'var(--muted)' }}>
+                          Phụ trách: {t.assignee_id ?? 'CTV'}
+                        </span>
                       </div>
-                    ))}
+                      {!done && (
+                        <button type="button" onClick={() => resolveTicket(t.ticket_id)} className="cx-btn cx-btn-green cx-btn-sm">
+                          <IconCheck size={13} /> Đóng &amp; Mở khóa AI
+                        </button>
+                      )}
+                    </div>
+
+                    <div style={{ marginTop: 10, display: 'grid', gap: 6, fontSize: 13, lineHeight: 1.55, color: 'var(--text)' }}>
+                      {formatTicketLines(t.summary).map((ln, idx) => (
+                        <div key={idx}>
+                          {ln.label ? (
+                            <>
+                              <strong style={{ color: 'var(--text)' }}>{ln.label}:</strong>{' '}
+                              <span style={{ color: 'var(--secondary)' }}>{ln.text}</span>
+                            </>
+                          ) : (
+                            <span style={{ color: 'var(--secondary)' }}>{ln.text}</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>
       ) : (
-        <section style={card}>
-          <h2 style={{ margin: '0 0 12px', fontSize: 15, color: '#0f2942' }}>Nhật ký phân tích &amp; phản hồi AI ({responses.length})</h2>
+        <section className="cx-card">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+            <h2 className="cx-h2">Nhật ký phân tích AI</h2>
+            <span className="cx-tab-count">{responses.length}</span>
+          </div>
           {responses.length === 0 ? (
-            <p style={{ fontSize: 13, color: '#64748b' }}>Chưa có dữ liệu phân tích AI.</p>
+            <div style={{ fontSize: 13, color: 'var(--muted)' }}>Chưa có dữ liệu phân tích AI.</div>
           ) : (
             <div style={{ display: 'grid', gap: 12 }}>
               {responses.map((r) => {
@@ -201,69 +240,69 @@ export default function TicketsAndLogsPage() {
                   <div
                     key={r.response_id}
                     style={{
-                      border: '1px solid #e2e8f0',
-                      borderLeft: `4px solid ${isMatched ? '#16a34a' : '#d97706'}`,
-                      borderRadius: 8,
-                      padding: 12,
-                      background: '#f8fafc',
+                      border: '1px solid var(--border)',
+                      borderRadius: 9,
+                      padding: '13px 15px',
+                      background: 'var(--surface-alt)',
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
-                      <span
-                        style={{
-                          fontSize: 12,
-                          fontWeight: 700,
-                          padding: '2px 8px',
-                          borderRadius: 99,
-                          background: isMatched ? '#dcfce7' : '#fef3c7',
-                          color: isMatched ? '#166534' : '#92400e',
-                        }}
-                      >
-                        {isMatched ? 'TỰ TRẢ LỜI THEO Q&A' : 'CHUYỂN CTV / GV'} • Khớp {r.match_score ?? 0}% (ngưỡng {r.threshold}%)
-                      </span>
-                      <span style={{ fontSize: 12, color: '#64748b' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <span className={`cx-badge ${isMatched ? 'green' : 'amber'}`}>
+                          <span className="cx-badge-dot" />
+                          {isMatched ? 'Tự trả lời' : 'Chuyển CTV'} • {r.match_score ?? 0}% (ngưỡng {r.threshold}%)
+                        </span>
+                        {r.topic_relation && r.topic_relation !== 'no_history' && (
+                          <span className={`cx-badge ${r.topic_relation === 'same_topic' ? 'violet' : ''}`}>
+                            {r.topic_relation === 'same_topic'
+                              ? `Cùng chủ đề (${(r.selected_history_turns || []).map((t) => `#${t}`).join(', ') || 'trước'})`
+                              : 'Chủ đề mới'}
+                          </span>
+                        )}
+                      </div>
+                      <span style={{ fontSize: 12, color: 'var(--muted)' }}>
                         {r.model} • {r.latency_ms}ms
                       </span>
                     </div>
 
-                    {r.topic_relation && r.topic_relation !== 'no_history' && (
-                      <div
-                        style={{
-                          fontSize: 12,
-                          marginBottom: 6,
-                          padding: '4px 8px',
-                          borderRadius: 6,
-                          background: r.topic_relation === 'same_topic' ? '#eff6ff' : '#f1f5f9',
-                          color: r.topic_relation === 'same_topic' ? '#1d4ed8' : '#475569',
-                        }}
-                      >
-                        <strong>Kiểm duyệt chủ đề:</strong>{' '}
-                        {r.topic_relation === 'same_topic'
-                          ? `Cùng chủ đề (chọn lượt ${(r.selected_history_turns || []).map((t) => `#${t}`).join(', ') || 'trước'})`
-                          : 'Chủ đề mới (bỏ qua lịch sử khác chủ đề)'}
-                        {r.topic_gate_reason ? ` — ${r.topic_gate_reason}` : ''}
-                      </div>
-                    )}
-
                     {r.understood_question && (
-                      <div style={{ fontSize: 13, marginBottom: 6, color: '#1e293b' }}>
-                        <strong>Bot hiểu câu hỏi:</strong> {r.understood_question}
+                      <div style={{ fontSize: 13, marginBottom: 6 }}>
+                        <strong>Câu hỏi:</strong> <span style={{ color: 'var(--secondary)' }}>{r.understood_question}</span>
                       </div>
                     )}
 
                     {r.sub_questions && r.sub_questions.length > 1 && (
-                      <div style={{ fontSize: 12, color: '#475569', marginBottom: 6 }}>
-                        <strong>Tách ý hỏi:</strong> {r.sub_questions.join(' • ')}
+                      <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 8 }}>
+                        <strong>Ý hỏi:</strong> {r.sub_questions.join(' • ')}
                       </div>
                     )}
 
                     {isMatched ? (
-                      <div style={{ fontSize: 13, whiteSpace: 'pre-wrap', color: '#0f172a', background: '#ffffff', padding: 10, borderRadius: 6, border: '1px solid #e2e8f0' }}>
+                      <div
+                        style={{
+                          fontSize: 13,
+                          whiteSpace: 'pre-wrap',
+                          color: 'var(--text)',
+                          background: 'var(--surface)',
+                          padding: '10px 12px',
+                          borderRadius: 7,
+                          border: '1px solid var(--border)',
+                        }}
+                      >
                         {r.answer}
                       </div>
                     ) : (
-                      <div style={{ fontSize: 13, color: '#9a3412', background: '#fff7ed', padding: 8, borderRadius: 6 }}>
-                        <strong>Lý do chuyển CTV:</strong> {r.handoff_reason || 'Không đủ độ khớp với bộ Q&A mẫu.'}
+                      <div
+                        style={{
+                          fontSize: 13,
+                          color: 'var(--amber)',
+                          background: 'var(--amber-soft)',
+                          border: '1px solid var(--amber-border)',
+                          padding: '9px 12px',
+                          borderRadius: 7,
+                        }}
+                      >
+                        <strong>Lý do:</strong> {r.handoff_reason || 'Không đủ độ khớp với Q&A mẫu.'}
                       </div>
                     )}
                   </div>
@@ -276,11 +315,3 @@ export default function TicketsAndLogsPage() {
     </main>
   );
 }
-
-const card: React.CSSProperties = { background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 10, padding: 16 };
-const secBtn: React.CSSProperties = { padding: '8px 12px', borderRadius: 7, border: '1px solid #cbd5e1', background: '#ffffff', color: '#0f172a', fontWeight: 600, fontSize: 13, cursor: 'pointer' };
-const activeTab: React.CSSProperties = { padding: '9px 16px', borderRadius: 8, border: 'none', background: '#0f2942', color: '#ffffff', fontWeight: 700, fontSize: 13, cursor: 'pointer' };
-const idleTab: React.CSSProperties = { padding: '9px 16px', borderRadius: 8, border: '1px solid #cbd5e1', background: '#ffffff', color: '#334155', fontWeight: 600, fontSize: 13, cursor: 'pointer' };
-const activeChip: React.CSSProperties = { padding: '4px 10px', borderRadius: 6, border: 'none', background: '#0f2942', color: '#ffffff', fontSize: 12, fontWeight: 700, cursor: 'pointer' };
-const idleChip: React.CSSProperties = { padding: '4px 10px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#ffffff', color: '#475569', fontSize: 12, cursor: 'pointer' };
-const resolveBtn: React.CSSProperties = { padding: '4px 10px', borderRadius: 6, border: '1px solid #86efac', background: '#dcfce7', color: '#166534', fontSize: 12, fontWeight: 700, cursor: 'pointer' };

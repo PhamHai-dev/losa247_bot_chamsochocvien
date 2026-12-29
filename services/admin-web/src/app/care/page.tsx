@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { IconDownload, IconPlus, IconSparkle, IconStar, IconTicket, IconUpload } from '../../components/Icons';
 
 type FeedbackItem = {
   feedback_id: string;
@@ -54,6 +55,12 @@ const EMPTY_STATS: Stats = {
   by_class: [],
 };
 
+function initials(name: string): string {
+  const parts = (name || 'HV').trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
 export default function StudentFeedbackPage() {
   const [items, setItems] = useState<FeedbackItem[]>([]);
   const [stats, setStats] = useState<Stats>(EMPTY_STATS);
@@ -61,7 +68,6 @@ export default function StudentFeedbackPage() {
   const [stageFilter, setStageFilter] = useState<'all' | 'pending_teacher' | 'teacher_fixed_qa' | 'escalated_to_ai'>('all');
   const [notice, setNotice] = useState('');
 
-  // Quick manual entry
   const [showAdd, setShowAdd] = useState(false);
   const [newGroup, setNewGroup] = useState('');
   const [newStudent, setNewStudent] = useState('');
@@ -69,7 +75,6 @@ export default function StudentFeedbackPage() {
   const [newQuestion, setNewQuestion] = useState('');
   const [newFeedback, setNewFeedback] = useState('');
 
-  // Teacher review drawer
   const [reviewing, setReviewing] = useState<FeedbackItem | null>(null);
   const [reviewOutcome, setReviewOutcome] = useState<'teacher_fixed_qa' | 'escalated_to_ai'>('teacher_fixed_qa');
   const [teacherName, setTeacherName] = useState('Giảng viên');
@@ -89,7 +94,7 @@ export default function StudentFeedbackPage() {
 
   useEffect(() => {
     load();
-    const t = setInterval(load, 5000);
+    const t = setInterval(load, 6000);
     return () => clearInterval(t);
   }, [load]);
 
@@ -104,7 +109,7 @@ export default function StudentFeedbackPage() {
   async function handleUploadForm(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    setNotice(`Đang tổng hợp file "${file.name}"...`);
+    setNotice(`Đang tổng hợp "${file.name}"...`);
     const fd = new FormData();
     fd.append('file', file);
     const res = await fetch('/api/feedback-loop/upload', { method: 'POST', body: fd });
@@ -168,7 +173,7 @@ export default function StudentFeedbackPage() {
           ? json.qa_updated
             ? 'Đã tự cập nhật lại Kho Q&A.'
             : 'Đã đánh dấu GV tự xử lý Q&A.'
-          : 'Đã đánh dấu cần gửi báo cáo sang Team AI.'
+          : 'Đã đánh dấu gửi Team AI.'
       );
       setReviewing(null);
       setTeacherNote('');
@@ -187,70 +192,90 @@ export default function StudentFeedbackPage() {
   }
 
   return (
-    <main style={{ maxWidth: 1180, margin: '0 auto', padding: '24px 28px', boxSizing: 'border-box' }}>
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 18 }}>
-        <h1 style={{ margin: 0, fontSize: 22, color: '#0f2942' }}>Feedback Học viên</h1>
+    <main className="cx-page">
+      <div className="cx-page-header">
+        <h1 className="cx-h1">Feedback Học viên</h1>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <label style={{ ...primaryBtn, background: '#0f766e', display: 'inline-block' }}>
-            📤 Tải lên Form (.xlsx / .csv)
+          <a href="/api/feedback-loop?template=excel" download="Mau_Form_Feedback_Hoc_Vien.xlsx" className="cx-btn cx-btn-secondary">
+            <IconDownload size={14} /> Form mẫu
+          </a>
+          <button type="button" onClick={() => setShowAdd(!showAdd)} className="cx-btn cx-btn-secondary">
+            <IconPlus size={14} /> Nhập 1 dòng
+          </button>
+          <a href="/api/feedback-loop?export=excel" download="Bao_Cao_Tong_Hop_Feedback_APA.xlsx" className="cx-btn cx-btn-secondary">
+            <IconDownload size={14} /> Xuất Excel
+          </a>
+          <label className="cx-btn cx-btn-primary">
+            <IconUpload size={14} /> Tải lên Form (.xlsx / .csv)
             <input type="file" accept=".xlsx,.csv" onChange={handleUploadForm} style={{ display: 'none' }} />
           </label>
-          <a href="/api/feedback-loop?template=excel" download="Mau_Form_Feedback_Hoc_Vien.xlsx" style={{ ...secBtn, textDecoration: 'none' }}>
-            📥 Tải Form mẫu
-          </a>
-          <button type="button" onClick={() => setShowAdd(!showAdd)} style={secBtn}>
-            + Nhập 1 dòng
-          </button>
-          <a href="/api/feedback-loop?export=excel" download="Bao_Cao_Tong_Hop_Feedback_APA.xlsx" style={{ ...primaryBtn, textDecoration: 'none' }}>
-            📊 Xuất Excel tổng hợp
-          </a>
         </div>
-      </header>
+      </div>
 
-      {/* 4 KPI Cards */}
-      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14, marginBottom: 16 }}>
-        <div style={kpiCard}>
-          <div style={kpiLabel}>TỔNG PHẢN HỒI</div>
-          <div style={kpiVal}>{stats.total}</div>
+      {/* 4 Cognexa KPI Cards */}
+      <section className="cx-stats-grid">
+        <div className="cx-stat-card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--secondary)' }}>Tổng phản hồi</span>
+            <span className="cx-kpi-icon violet"><IconSparkle size={14} /></span>
+          </div>
+          <div className="cx-stat-value">{stats.total}</div>
+          <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+            Form: {stats.from_form} • Chat: {stats.from_chat}
+          </div>
         </div>
-        <div style={kpiCard}>
-          <div style={kpiLabel}>ĐIỂM ĐÁNH GIÁ TB</div>
-          <div style={kpiVal}>{stats.avg_rating != null ? `${stats.avg_rating} / 5 ★` : '—'}</div>
+
+        <div className="cx-stat-card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--secondary)' }}>Điểm đánh giá TB</span>
+            <span className="cx-kpi-icon amber"><IconStar size={14} /></span>
+          </div>
+          <div className="cx-stat-value">
+            {stats.avg_rating != null ? `${stats.avg_rating}` : '—'}
+            {stats.avg_rating != null && <span style={{ fontSize: 16, color: 'var(--muted)', fontWeight: 500 }}>/5</span>}
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--muted)' }}>{stats.rated_count} lượt chấm sao</div>
         </div>
-        <div style={kpiCard}>
-          <div style={kpiLabel}>PHẢN HỒI TIÊU CỰC</div>
-          <div style={{ ...kpiVal, color: stats.negative > 0 ? '#dc2626' : '#0f2942' }}>{stats.negative}</div>
+
+        <div className="cx-stat-card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--secondary)' }}>Phản hồi tiêu cực</span>
+            <span className="cx-kpi-icon rose"><IconTicket size={14} /></span>
+          </div>
+          <div className="cx-stat-value" style={{ color: stats.negative > 0 ? 'var(--rose)' : undefined }}>{stats.negative}</div>
+          <div style={{ fontSize: 12, color: 'var(--green)' }}>Tích cực: {stats.positive}</div>
         </div>
-        <div style={kpiCard}>
-          <div style={kpiLabel}>ĐÁNH DẤU GỬI TEAM AI</div>
-          <div style={{ ...kpiVal, color: stats.escalated_to_ai > 0 ? '#d97706' : '#0f2942' }}>{stats.escalated_to_ai}</div>
+
+        <div className="cx-stat-card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--secondary)' }}>Đánh dấu gửi Team AI</span>
+            <span className="cx-kpi-icon blue"><IconSparkle size={14} /></span>
+          </div>
+          <div className="cx-stat-value" style={{ color: stats.escalated_to_ai > 0 ? 'var(--primary)' : undefined }}>{stats.escalated_to_ai}</div>
+          <div style={{ fontSize: 12, color: 'var(--muted)' }}>GV tự sửa: {stats.teacher_fixed_qa}</div>
         </div>
       </section>
 
-      {notice && (
-        <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1e3a8a', padding: '10px 14px', borderRadius: 8, marginBottom: 14, fontSize: 13, fontWeight: 600 }}>
-          {notice}
-        </div>
-      )}
+      {notice && <div className="cx-notice">{notice}</div>}
 
-      {/* Auto-Aggregation Summary Panels */}
-      <section style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 16, marginBottom: 16 }}>
-        <div style={card}>
-          <div style={panelTitle}>Tổng hợp theo Nhóm vấn đề</div>
+      {/* Auto-Aggregation Summary Row */}
+      <section className="cx-grid-2" style={{ marginBottom: 16 }}>
+        <div className="cx-card">
+          <h2 className="cx-h2" style={{ marginBottom: 12 }}>Tổng hợp theo Nhóm vấn đề</h2>
           {stats.by_category.length === 0 ? (
-            <p style={emptyText}>Chưa có dữ liệu.</p>
+            <div style={{ fontSize: 13, color: 'var(--muted)' }}>Chưa có dữ liệu.</div>
           ) : (
-            <div style={{ display: 'grid', gap: 8 }}>
+            <div style={{ display: 'grid', gap: 10 }}>
               {stats.by_category.map((c) => (
                 <div key={c.category}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 3 }}>
-                    <span style={{ fontWeight: 600, color: '#0f172a' }}>{c.category}</span>
-                    <span style={{ color: '#475569' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 5 }}>
+                    <span style={{ fontWeight: 500 }}>{c.category}</span>
+                    <span style={{ color: 'var(--secondary)' }}>
                       {c.count} ({c.pct}%) {c.negative > 0 ? `• ${c.negative} tiêu cực` : ''}
                     </span>
                   </div>
-                  <div style={{ height: 6, borderRadius: 99, background: '#e2e8f0', overflow: 'hidden' }}>
-                    <div style={{ width: `${c.pct}%`, height: '100%', background: c.negative > 0 ? '#dc2626' : '#0f2942' }} />
+                  <div style={{ height: 6, borderRadius: 99, background: 'var(--border)', overflow: 'hidden' }}>
+                    <div style={{ width: `${c.pct}%`, height: '100%', background: c.negative > 0 ? 'var(--rose)' : 'var(--primary-btn)', borderRadius: 99 }} />
                   </div>
                 </div>
               ))}
@@ -258,18 +283,32 @@ export default function StudentFeedbackPage() {
           )}
         </div>
 
-        <div style={card}>
-          <div style={panelTitle}>Tổng hợp theo Lớp / Nhóm</div>
+        <div className="cx-card">
+          <h2 className="cx-h2" style={{ marginBottom: 12 }}>Tổng hợp theo Lớp / Nhóm</h2>
           {stats.by_class.length === 0 ? (
-            <p style={emptyText}>Chưa có dữ liệu.</p>
+            <div style={{ fontSize: 13, color: 'var(--muted)' }}>Chưa có dữ liệu.</div>
           ) : (
-            <div style={{ display: 'grid', gap: 6 }}>
+            <div style={{ display: 'grid', gap: 8 }}>
               {stats.by_class.map((g) => (
-                <div key={g.group_name} style={sumRow}>
-                  <span style={{ fontWeight: 600, fontSize: 13, color: '#0f172a' }}>{g.group_name}</span>
-                  <span style={{ fontSize: 12, color: '#475569' }}>
-                    {g.count} phản hồi {g.avg_rating != null ? `• ${g.avg_rating}★` : ''} {g.negative > 0 ? `• ${g.negative} tiêu cực` : ''}
-                  </span>
+                <div
+                  key={g.group_name}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '9px 11px',
+                    borderRadius: 8,
+                    background: 'var(--surface-alt)',
+                    border: '1px solid var(--border)',
+                  }}
+                >
+                  <span style={{ fontWeight: 600, fontSize: 13 }}>{g.group_name}</span>
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                    <span className="cx-badge">{g.count} phản hồi</span>
+                    {g.avg_rating != null && <span className="cx-badge amber">{g.avg_rating} ★</span>}
+                    {g.negative > 0 && <span className="cx-badge rose">{g.negative} tiêu cực</span>}
+                  </div>
                 </div>
               ))}
             </div>
@@ -277,15 +316,14 @@ export default function StudentFeedbackPage() {
         </div>
       </section>
 
-      {/* Manual 1-row Form */}
       {showAdd && (
-        <section style={{ ...card, marginBottom: 16 }}>
-          <div style={panelTitle}>Nhập phản hồi học viên</div>
+        <section className="cx-card" style={{ marginBottom: 16 }}>
+          <h2 className="cx-h2" style={{ marginBottom: 12 }}>Nhập phản hồi học viên</h2>
           <div style={{ display: 'grid', gap: 10 }}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 120px', gap: 10 }}>
-              <input value={newStudent} onChange={(e) => setNewStudent(e.target.value)} placeholder="Họ tên học viên" style={input} />
-              <input value={newGroup} onChange={(e) => setNewGroup(e.target.value)} placeholder="Lớp / Nhóm" style={input} />
-              <select value={newRating} onChange={(e) => setNewRating(e.target.value)} style={input}>
+              <input value={newStudent} onChange={(e) => setNewStudent(e.target.value)} placeholder="Họ tên học viên" className="cx-input" />
+              <input value={newGroup} onChange={(e) => setNewGroup(e.target.value)} placeholder="Lớp / Nhóm" className="cx-input" />
+              <select value={newRating} onChange={(e) => setNewRating(e.target.value)} className="cx-input">
                 <option value="">Điểm ★</option>
                 <option value="5">5 ★</option>
                 <option value="4">4 ★</option>
@@ -294,61 +332,61 @@ export default function StudentFeedbackPage() {
                 <option value="1">1 ★</option>
               </select>
             </div>
-            <input value={newQuestion} onChange={(e) => setNewQuestion(e.target.value)} placeholder="Câu hỏi / Chủ đề" style={input} />
-            <textarea rows={2} value={newFeedback} onChange={(e) => setNewFeedback(e.target.value)} placeholder="Nội dung góp ý của học viên" style={input} />
+            <input value={newQuestion} onChange={(e) => setNewQuestion(e.target.value)} placeholder="Câu hỏi / Chủ đề" className="cx-input" />
+            <textarea rows={2} value={newFeedback} onChange={(e) => setNewFeedback(e.target.value)} placeholder="Nội dung góp ý của học viên" className="cx-input" />
             <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" onClick={handleCreate} style={primaryBtn}>Lưu</button>
-              <button type="button" onClick={() => setShowAdd(false)} style={secBtn}>Hủy</button>
+              <button type="button" onClick={handleCreate} className="cx-btn cx-btn-primary">Lưu</button>
+              <button type="button" onClick={() => setShowAdd(false)} className="cx-btn cx-btn-secondary">Hủy</button>
             </div>
           </div>
         </section>
       )}
 
-      {/* Teacher Review Panel */}
       {reviewing && (
-        <section style={{ ...card, marginBottom: 16, borderColor: '#93c5fd', background: '#f8fafc' }}>
-          <div style={panelTitle}>Giáo viên phân loại #{reviewing.feedback_id}</div>
-          <div style={{ fontSize: 13, marginBottom: 10, padding: 10, borderRadius: 7, background: '#ffffff', border: '1px solid #e2e8f0' }}>
+        <section className="cx-card" style={{ marginBottom: 16, borderColor: 'var(--primary-border)', background: 'var(--surface-alt)' }}>
+          <h2 className="cx-h2" style={{ marginBottom: 10 }}>Giáo viên phân loại #{reviewing.feedback_id}</h2>
+          <div style={{ fontSize: 13, marginBottom: 12, padding: '10px 12px', borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--border)' }}>
             <div><strong>Góp ý:</strong> {reviewing.student_feedback}</div>
-            {reviewing.bot_answer && <div style={{ marginTop: 4, color: '#475569' }}><strong>Bot trả lời:</strong> {reviewing.bot_answer}</div>}
+            {reviewing.bot_answer && <div style={{ marginTop: 4, color: 'var(--secondary)' }}><strong>Bot trả lời:</strong> {reviewing.bot_answer}</div>}
           </div>
           <div style={{ display: 'flex', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
-            <button type="button" onClick={() => setReviewOutcome('teacher_fixed_qa')} style={reviewOutcome === 'teacher_fixed_qa' ? activeGreen : secBtn}>
+            <button type="button" onClick={() => setReviewOutcome('teacher_fixed_qa')} className={`cx-btn ${reviewOutcome === 'teacher_fixed_qa' ? 'cx-btn-green' : 'cx-btn-secondary'}`}>
               TH1: GV tự sửa lại Q&amp;A
             </button>
-            <button type="button" onClick={() => setReviewOutcome('escalated_to_ai')} style={reviewOutcome === 'escalated_to_ai' ? activeRed : secBtn}>
+            <button type="button" onClick={() => setReviewOutcome('escalated_to_ai')} className={`cx-btn ${reviewOutcome === 'escalated_to_ai' ? 'cx-btn-danger' : 'cx-btn-secondary'}`}>
               TH2: Q&amp;A đúng — Đánh dấu gửi Team AI
             </button>
           </div>
           <div style={{ display: 'grid', gap: 8 }}>
-            <input value={teacherName} onChange={(e) => setTeacherName(e.target.value)} placeholder="Tên Giáo viên" style={input} />
+            <input value={teacherName} onChange={(e) => setTeacherName(e.target.value)} placeholder="Tên Giáo viên" className="cx-input" />
             {reviewOutcome === 'teacher_fixed_qa' && (
-              <textarea rows={2} value={updatedAnswer} onChange={(e) => setUpdatedAnswer(e.target.value)} placeholder="Câu trả lời Q&A chuẩn sau khi sửa (tự cập nhật vào Kho Q&A nếu khớp mã)" style={input} />
+              <textarea rows={2} value={updatedAnswer} onChange={(e) => setUpdatedAnswer(e.target.value)} placeholder="Câu trả lời Q&A chuẩn sau khi sửa" className="cx-input" />
             )}
-            <textarea rows={2} value={teacherNote} onChange={(e) => setTeacherNote(e.target.value)} placeholder="Ghi chú tổng hợp" style={input} />
+            <textarea rows={2} value={teacherNote} onChange={(e) => setTeacherNote(e.target.value)} placeholder="Ghi chú tổng hợp" className="cx-input" />
             <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" onClick={handleSubmitReview} style={primaryBtn}>Xác nhận</button>
-              <button type="button" onClick={() => setReviewing(null)} style={secBtn}>Hủy</button>
+              <button type="button" onClick={handleSubmitReview} className="cx-btn cx-btn-primary">Xác nhận</button>
+              <button type="button" onClick={() => setReviewing(null)} className="cx-btn cx-btn-secondary">Hủy</button>
             </div>
           </div>
         </section>
       )}
 
-      {/* Student Feedback List */}
-      <section style={card}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-          <div style={{ fontWeight: 700, fontSize: 15, color: '#0f2942' }}>
-            Danh sách phản hồi ({filtered.length}/{items.length})
+      {/* Feedback Table */}
+      <section className="cx-card" style={{ padding: 0, overflow: 'hidden' }}>
+        <div style={{ padding: '14px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <h2 className="cx-h2">Danh sách phản hồi</h2>
+            <span className="cx-tab-count">{filtered.length}/{items.length}</span>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <select value={sourceFilter} onChange={(e) => setSourceFilter(e.target.value as any)} style={{ ...input, width: 155 }}>
+            <select value={sourceFilter} onChange={(e) => setSourceFilter(e.target.value as any)} className="cx-input" style={{ width: 150 }}>
               <option value="all">Tất cả nguồn</option>
-              <option value="form_upload">Từ Form tải lên</option>
-              <option value="auto_chat">Từ Chat Zalo/FB</option>
+              <option value="form_upload">Từ Form</option>
+              <option value="auto_chat">Từ Chat</option>
             </select>
-            <select value={stageFilter} onChange={(e) => setStageFilter(e.target.value as any)} style={{ ...input, width: 185 }}>
+            <select value={stageFilter} onChange={(e) => setStageFilter(e.target.value as any)} className="cx-input" style={{ width: 175 }}>
               <option value="all">Tất cả trạng thái</option>
-              <option value="pending_teacher">Chờ GV kiểm tra</option>
+              <option value="pending_teacher">Chờ GV xem</option>
               <option value="teacher_fixed_qa">TH1: GV tự sửa</option>
               <option value="escalated_to_ai">TH2: Gửi Team AI</option>
             </select>
@@ -356,54 +394,79 @@ export default function StudentFeedbackPage() {
         </div>
 
         {filtered.length === 0 ? (
-          <p style={emptyText}>Chưa có phản hồi nào.</p>
+          <div style={{ padding: '20px', fontSize: 13, color: 'var(--muted)', borderTop: '1px solid var(--border)' }}>Chưa có phản hồi nào.</div>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+          <div className="cx-table-wrap">
+            <table className="cx-table">
               <thead>
-                <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left' }}>
-                  <th style={th}>Học viên / Lớp</th>
-                  <th style={{ ...th, width: 70 }}>Nguồn</th>
-                  <th style={{ ...th, width: 65 }}>Điểm</th>
-                  <th style={{ ...th, width: 145 }}>Nhóm vấn đề</th>
-                  <th style={th}>Nội dung góp ý</th>
-                  <th style={{ ...th, width: 135 }}>Trạng thái GV</th>
-                  <th style={{ ...th, width: 120 }}>Thao tác</th>
+                <tr>
+                  <th>Học viên / Lớp</th>
+                  <th style={{ width: 78 }}>Nguồn</th>
+                  <th style={{ width: 70 }}>Điểm</th>
+                  <th style={{ width: 165 }}>Nhóm vấn đề</th>
+                  <th>Nội dung góp ý</th>
+                  <th style={{ width: 140 }}>Trạng thái</th>
+                  <th style={{ width: 135 }}>Thao tác</th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.map((it) => (
-                  <tr key={it.feedback_id} style={{ borderBottom: '1px solid #f1f5f9', verticalAlign: 'top' }}>
-                    <td style={td}>
-                      <div style={{ fontWeight: 700, color: '#0f172a' }}>{it.student_name}</div>
-                      <div style={{ fontSize: 11, color: '#64748b' }}>{it.group_name}</div>
+                  <tr key={it.feedback_id}>
+                    <td>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                        <span className="cx-avatar" style={{ background: 'var(--primary-soft)', color: 'var(--primary)' }}>
+                          {initials(it.student_name)}
+                        </span>
+                        <div>
+                          <div style={{ fontWeight: 600 }}>{it.student_name}</div>
+                          <div style={{ fontSize: 11, color: 'var(--muted)' }}>{it.group_name}</div>
+                        </div>
+                      </div>
                     </td>
-                    <td style={td}>
-                      <span style={pill('#f1f5f9', '#334155')}>
+                    <td>
+                      <span className="cx-badge">
                         {it.source === 'form_upload' ? 'Form' : it.source === 'auto_chat' ? 'Chat' : 'Tay'}
                       </span>
                     </td>
-                    <td style={{ ...td, fontWeight: 700, color: '#0f2942' }}>
-                      {it.rating != null ? `${it.rating}★` : '—'}
-                    </td>
-                    <td style={td}>
-                      <div style={{ fontSize: 12, fontWeight: 600, color: '#1e293b' }}>{it.category}</div>
-                      <div style={{ marginTop: 3 }}>
-                        <span style={sentimentBadge(it.sentiment)}>
+                    <td style={{ fontWeight: 600 }}>{it.rating != null ? `${it.rating} ★` : '—'}</td>
+                    <td>
+                      <div style={{ fontSize: 12, fontWeight: 500 }}>{it.category}</div>
+                      <div style={{ marginTop: 4 }}>
+                        <span className={`cx-badge ${it.sentiment === 'positive' ? 'green' : it.sentiment === 'negative' ? 'rose' : ''}`}>
+                          <span className="cx-badge-dot" />
                           {it.sentiment === 'positive' ? 'Tích cực' : it.sentiment === 'negative' ? 'Tiêu cực' : 'Trung tính'}
                         </span>
                       </div>
                     </td>
-                    <td style={{ ...td, minWidth: 220 }}>
-                      <div style={{ color: '#0f172a' }}>{it.student_feedback}</div>
-                      {it.student_question && <div style={{ fontSize: 11, color: '#64748b', marginTop: 3 }}>Chủ đề: {it.student_question}</div>}
-                      {it.teacher_note && <div style={{ fontSize: 11, color: '#1d4ed8', marginTop: 3 }}>GV: {it.teacher_note}</div>}
+                    <td style={{ minWidth: 220 }}>
+                      <div>{it.student_feedback}</div>
+                      {it.student_question && <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 3 }}>Chủ đề: {it.student_question}</div>}
+                      {it.teacher_note && <div style={{ fontSize: 11, color: 'var(--primary)', marginTop: 3 }}>GV: {it.teacher_note}</div>}
                     </td>
-                    <td style={td}>
-                      <span style={stageBadge(it.stage)}>{stageLabel(it.stage)}</span>
+                    <td>
+                      <span
+                        className={`cx-badge ${
+                          it.stage === 'teacher_fixed_qa'
+                            ? 'green'
+                            : it.stage === 'escalated_to_ai'
+                            ? 'rose'
+                            : it.stage === 'ai_resolved'
+                            ? 'blue'
+                            : 'amber'
+                        }`}
+                      >
+                        <span className="cx-badge-dot" />
+                        {it.stage === 'pending_teacher'
+                          ? 'Chờ GV xem'
+                          : it.stage === 'teacher_fixed_qa'
+                          ? 'TH1 • Tự sửa'
+                          : it.stage === 'escalated_to_ai'
+                          ? 'TH2 • Gửi AI'
+                          : 'Đã xử lý'}
+                      </span>
                     </td>
-                    <td style={td}>
-                      <div style={{ display: 'flex', gap: 5 }}>
+                    <td>
+                      <div style={{ display: 'flex', gap: 6 }}>
                         <button
                           type="button"
                           onClick={() => {
@@ -412,11 +475,13 @@ export default function StudentFeedbackPage() {
                             setUpdatedAnswer(it.bot_answer || '');
                             setTeacherNote(it.teacher_note || '');
                           }}
-                          style={miniBtn}
+                          className="cx-btn cx-btn-secondary cx-btn-sm"
                         >
                           Phân loại
                         </button>
-                        <button type="button" onClick={() => handleDelete(it.feedback_id)} style={delBtn}>Xóa</button>
+                        <button type="button" onClick={() => handleDelete(it.feedback_id)} className="cx-btn cx-btn-danger cx-btn-sm">
+                          Xóa
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -429,48 +494,3 @@ export default function StudentFeedbackPage() {
     </main>
   );
 }
-
-function stageLabel(stage: FeedbackItem['stage']): string {
-  if (stage === 'pending_teacher') return 'Chờ GV xem';
-  if (stage === 'teacher_fixed_qa') return 'TH1 • GV tự sửa';
-  if (stage === 'escalated_to_ai') return 'TH2 • Gửi Team AI';
-  return 'Đã xử lý';
-}
-
-function stageBadge(stage: FeedbackItem['stage']): React.CSSProperties {
-  const map: Record<FeedbackItem['stage'], [string, string]> = {
-    pending_teacher: ['#fef3c7', '#92400e'],
-    teacher_fixed_qa: ['#dcfce7', '#166534'],
-    escalated_to_ai: ['#fee2e2', '#991b1b'],
-    ai_resolved: ['#dbeafe', '#1d4ed8'],
-  };
-  const [bg, color] = map[stage];
-  return pill(bg, color);
-}
-
-function sentimentBadge(s: FeedbackItem['sentiment']): React.CSSProperties {
-  if (s === 'positive') return pill('#dcfce7', '#166534');
-  if (s === 'negative') return pill('#fee2e2', '#991b1b');
-  return pill('#f1f5f9', '#475569');
-}
-
-function pill(bg: string, color: string): React.CSSProperties {
-  return { fontSize: 11, fontWeight: 700, padding: '2px 7px', borderRadius: 99, background: bg, color, whiteSpace: 'nowrap' };
-}
-
-const card: React.CSSProperties = { background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 10, padding: 16, minWidth: 0 };
-const kpiCard: React.CSSProperties = { background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 10, padding: '14px 16px', minWidth: 0 };
-const kpiLabel: React.CSSProperties = { fontSize: 11, fontWeight: 700, color: '#64748b', letterSpacing: '0.04em' };
-const kpiVal: React.CSSProperties = { fontSize: 22, fontWeight: 800, color: '#0f2942', marginTop: 6 };
-const panelTitle: React.CSSProperties = { fontWeight: 700, fontSize: 14, color: '#0f2942', marginBottom: 10 };
-const sumRow: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '7px 10px', borderRadius: 7, background: '#f8fafc', border: '1px solid #e2e8f0' };
-const emptyText: React.CSSProperties = { fontSize: 13, color: '#64748b', margin: '4px 0 0' };
-const input: React.CSSProperties = { width: '100%', boxSizing: 'border-box', padding: '8px 10px', borderRadius: 7, border: '1px solid #cbd5e1', fontSize: 13, background: '#ffffff' };
-const primaryBtn: React.CSSProperties = { padding: '8px 14px', borderRadius: 7, border: 'none', background: '#0f2942', color: '#ffffff', fontWeight: 700, fontSize: 13, cursor: 'pointer' };
-const secBtn: React.CSSProperties = { padding: '8px 12px', borderRadius: 7, border: '1px solid #cbd5e1', background: '#ffffff', color: '#0f172a', fontWeight: 600, fontSize: 13, cursor: 'pointer' };
-const activeGreen: React.CSSProperties = { padding: '8px 12px', borderRadius: 7, border: '1px solid #16a34a', background: '#dcfce7', color: '#166534', fontWeight: 700, fontSize: 13, cursor: 'pointer' };
-const activeRed: React.CSSProperties = { padding: '8px 12px', borderRadius: 7, border: '1px solid #dc2626', background: '#fee2e2', color: '#991b1b', fontWeight: 700, fontSize: 13, cursor: 'pointer' };
-const miniBtn: React.CSSProperties = { padding: '4px 8px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#f8fafc', color: '#0f172a', fontSize: 11, fontWeight: 600, cursor: 'pointer' };
-const delBtn: React.CSSProperties = { padding: '4px 8px', borderRadius: 6, border: '1px solid #fecaca', background: '#fee2e2', color: '#991b1b', fontSize: 11, fontWeight: 600, cursor: 'pointer' };
-const th: React.CSSProperties = { padding: '10px 8px', fontSize: 12, fontWeight: 700, color: '#475569' };
-const td: React.CSSProperties = { padding: '10px 8px' };

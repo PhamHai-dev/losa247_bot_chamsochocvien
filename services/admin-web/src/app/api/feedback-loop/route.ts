@@ -39,8 +39,27 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  const res = await fetch(`${BOT_CORE}/feedback-loop`, { headers, cache: 'no-store' });
-  return NextResponse.json(await res.json(), { status: res.status });
+  const data = await fetch(`${BOT_CORE}/feedback-loop`, { headers, cache: 'no-store' })
+    .then((r) => r.json())
+    .catch(() => ({
+      stats: {
+        total: 0,
+        from_form: 0,
+        from_chat: 0,
+        rated_count: 0,
+        avg_rating: null,
+        positive: 0,
+        neutral: 0,
+        negative: 0,
+        pending_teacher: 0,
+        teacher_fixed_qa: 0,
+        escalated_to_ai: 0,
+        by_category: [],
+        by_class: [],
+      },
+      items: [],
+    }));
+  return NextResponse.json(data);
 }
 
 export async function POST(req: NextRequest) {
