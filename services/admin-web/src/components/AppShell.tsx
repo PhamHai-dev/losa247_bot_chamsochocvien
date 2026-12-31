@@ -151,8 +151,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
           <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 9, textDecoration: 'none' }}>
             <BrandMark />
             {!collapsed && (
-              <span style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.04em', color: 'var(--text)' }}>
-                apa<span style={{ color: 'var(--primary)' }}>.</span>ai
+              <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--text)' }}>
+                APA<span style={{ color: 'var(--primary)' }}>.</span>AI
               </span>
             )}
           </Link>

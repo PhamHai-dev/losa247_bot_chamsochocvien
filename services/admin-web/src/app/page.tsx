@@ -220,176 +220,177 @@ export default function OverviewPage() {
         </div>
       </section>
 
-      {/* Summary Row: Donut Chart + APA.AI Spotlight Card */}
-      <section className="cx-grid-2" style={{ marginBottom: 18 }}>
-        {/* Left: Donut Chart */}
-        <div className="cx-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-          <h2 className="cx-h2" style={{ marginBottom: 12 }}>Tỉ lệ xử lý AI</h2>
-          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '6px 0' }}>
-            <div style={{ position: 'relative', width: 150, height: 150 }}>
-              <svg width="150" height="150" viewBox="0 0 150 150" style={{ transform: 'rotate(-90deg)' }}>
-                <circle cx="75" cy="75" r={radius} fill="none" stroke="var(--primary-soft)" strokeWidth="18" />
-                <circle
-                  cx="75"
-                  cy="75"
-                  r={radius}
-                  fill="none"
-                  stroke="#7a67dc"
-                  strokeWidth="18"
-                  strokeDasharray={`${autoStroke} ${circumference}`}
-                  strokeLinecap="round"
-                />
-              </svg>
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <span style={{ fontSize: 11, color: 'var(--muted)' }}>Tổng lượt</span>
-                <span style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.03em' }}>{totalResps}</span>
-              </div>
+      {/* Main Row: Left = Recent Tickets Table | Right = Donut Chart + APA.AI Spotlight stacked */}
+      <section className="cx-grid-lower" style={{ alignItems: 'start' }}>
+        {/* Left: Recent Tickets Table */}
+        <div className="cx-card" style={{ padding: 0, overflow: 'hidden' }}>
+          <div style={{ padding: '16px 20px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <h2 className="cx-h2">Phiếu chuyển CTV gần đây</h2>
+              <span className="cx-tab-count">{tickets.length}</span>
             </div>
+            <Link href="/tickets" style={{ fontSize: 12, fontWeight: 600, color: 'var(--primary)', textDecoration: 'none' }}>
+              Xem tất cả →
+            </Link>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, paddingTop: 10, borderTop: '1px solid var(--border)', fontSize: 12 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--secondary)' }}>
-                <span style={{ width: 7, height: 7, borderRadius: 99, background: '#7a67dc' }} /> AI trả lời
-              </span>
-              <strong>{totalResps > 0 ? `${autoPct}%` : '—'}</strong>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--secondary)' }}>
-                <span style={{ width: 7, height: 7, borderRadius: 99, background: 'var(--primary-border)' }} /> Chuyển CTV
-              </span>
-              <strong>{totalResps > 0 ? `${handoffPct}%` : '—'}</strong>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ color: 'var(--secondary)' }}>Đội ngũ GV/TG</span>
-              <strong>{data?.staffCount ?? 0}</strong>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ color: 'var(--secondary)' }}>Feedback HV</span>
-              <strong>{data?.feedbackTotal ?? 0}</strong>
-            </div>
-          </div>
-        </div>
-
-        {/* Right: Cognexa AI Spotlight Card */}
-        <div className="cx-spotlight">
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-              <span className="cx-badge violet">
-                <IconSparkle size={12} /> APA.AI ENGINE
-              </span>
-              <span className={`cx-badge ${data?.health?.status === 'ok' ? 'green' : 'amber'}`}>
-                <span className="cx-badge-dot" />
-                {data?.health?.status === 'ok' ? 'Online' : 'Offline'}
-              </span>
-            </div>
-
-            <div style={{ fontSize: 12, color: 'var(--secondary)', marginBottom: 4 }}>Tỉ lệ giải đáp tự động</div>
-            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 }}>
-              <span style={{ fontSize: 32, fontWeight: 650, letterSpacing: '-0.03em', color: 'var(--primary)' }}>
-                {autoRate}%
-              </span>
-              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--green)' }}>
-                {groundedCount} tự trả lời / {handoffCount} CTV
-              </span>
-            </div>
-
-            <div style={{ height: 6, borderRadius: 99, background: 'var(--border)', overflow: 'hidden', marginBottom: 18 }}>
-              <div style={{ width: `${Math.max(4, autoRate)}%`, height: '100%', background: 'var(--primary-btn)', borderRadius: 99 }} />
-            </div>
-
-            <div style={{ display: 'grid', gap: 8, fontSize: 13 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: 'var(--secondary)' }}>Kho Q&amp;A đã duyệt</span>
-                <strong>{data?.qaCount ?? 0} câu</strong>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: 'var(--secondary)' }}>Đội ngũ GV / TG / CTV</span>
-                <strong>{data?.staffCount ?? 0} nhân sự</strong>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: 'var(--secondary)' }}>Điểm Feedback TB</span>
-                <strong>{data?.avgRating != null ? `${data.avgRating} / 5 ★` : '—'}</strong>
-              </div>
-            </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 18 }}>
-            <Link href="/knowledge" className="cx-btn cx-btn-secondary">Kho Q&amp;A</Link>
-            <Link href="/care" className="cx-btn cx-btn-primary">Feedback ↗</Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Lower Row: Recent Tickets Table (Full Width) */}
-      <section className="cx-card" style={{ padding: 0, overflow: 'hidden' }}>
-        <div style={{ padding: '16px 20px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <h2 className="cx-h2">Phiếu chuyển CTV gần đây</h2>
-            <span className="cx-tab-count">{tickets.length}</span>
-          </div>
-          <Link href="/tickets" style={{ fontSize: 12, fontWeight: 600, color: 'var(--primary)', textDecoration: 'none' }}>
-            Xem tất cả →
-          </Link>
-        </div>
-
-        {tickets.length === 0 ? (
-          <div style={{ padding: '20px', fontSize: 13, color: 'var(--muted)' }}>Chưa có phiếu hỗ trợ nào.</div>
-        ) : (
-          <div className="cx-table-wrap">
-            <table className="cx-table">
-              <thead>
-                <tr>
-                  <th style={{ width: 120 }}>Mã phiếu</th>
-                  <th>Câu hỏi cần hỗ trợ</th>
-                  <th style={{ width: 110 }}>Phụ trách</th>
-                  <th style={{ width: 125 }}>Trạng thái</th>
-                </tr>
-              </thead>
-              <tbody>
-                {tickets.slice(0, 5).map((t, idx) => {
-                  const [bg, fg] = avatarColors[idx % avatarColors.length];
-                  const done = t.state === 'resolved';
-                  return (
-                    <tr key={t.ticket_id}>
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <span className="cx-avatar" style={{ background: bg, color: fg, width: 26, height: 26, fontSize: 10 }}>
-                            #{idx + 1}
+          {tickets.length === 0 ? (
+            <div style={{ padding: '20px', fontSize: 13, color: 'var(--muted)' }}>Chưa có phiếu hỗ trợ nào.</div>
+          ) : (
+            <div className="cx-table-wrap">
+              <table className="cx-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: 112 }}>Mã phiếu</th>
+                    <th>Câu hỏi cần hỗ trợ</th>
+                    <th style={{ width: 96 }}>Phụ trách</th>
+                    <th style={{ width: 118 }}>Trạng thái</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {tickets.slice(0, 10).map((t, idx) => {
+                    const [bg, fg] = avatarColors[idx % avatarColors.length];
+                    const done = t.state === 'resolved';
+                    return (
+                      <tr key={t.ticket_id}>
+                        <td>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <span className="cx-avatar" style={{ background: bg, color: fg, width: 26, height: 26, fontSize: 10 }}>
+                              #{idx + 1}
+                            </span>
+                            <span style={{ fontFamily: 'monospace', fontSize: 12, color: 'var(--secondary)' }}>
+                              {t.ticket_id.slice(0, 6)}
+                            </span>
+                          </div>
+                        </td>
+                        <td style={{ maxWidth: 420 }}>
+                          <div className="cx-ellipsis" style={{ fontWeight: 500 }}>
+                            {cleanTicketTitle(t.summary)}
+                          </div>
+                        </td>
+                        <td style={{ fontSize: 12, color: 'var(--secondary)' }}>{t.assignee_id || 'CTV'}</td>
+                        <td>
+                          <span className={`cx-badge ${done ? 'green' : 'violet'}`}>
+                            <span className="cx-badge-dot" />
+                            {done ? 'Đã xử lý' : 'Đang mở'}
                           </span>
-                          <span style={{ fontFamily: 'monospace', fontSize: 12, color: 'var(--secondary)' }}>
-                            {t.ticket_id.slice(0, 6)}
-                          </span>
-                        </div>
-                      </td>
-                      <td>
-                        <div className="cx-ellipsis" style={{ fontWeight: 500 }}>
-                          {cleanTicketTitle(t.summary)}
-                        </div>
-                      </td>
-                      <td style={{ fontSize: 12, color: 'var(--secondary)' }}>{t.assignee_id || 'CTV'}</td>
-                      <td>
-                        <span className={`cx-badge ${done ? 'green' : 'violet'}`}>
-                          <span className="cx-badge-dot" />
-                          {done ? 'Đã xử lý' : 'Đang mở'}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {/* Right Column: Donut Chart (top) + APA.AI ENGINE (bottom) */}
+        <div style={{ display: 'grid', gap: 16 }}>
+          <div className="cx-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+            <h2 className="cx-h2" style={{ marginBottom: 12 }}>Tỉ lệ xử lý AI</h2>
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '6px 0' }}>
+              <div style={{ position: 'relative', width: 150, height: 150 }}>
+                <svg width="150" height="150" viewBox="0 0 150 150" style={{ transform: 'rotate(-90deg)' }}>
+                  <circle cx="75" cy="75" r={radius} fill="none" stroke="var(--primary-soft)" strokeWidth="18" />
+                  <circle
+                    cx="75"
+                    cy="75"
+                    r={radius}
+                    fill="none"
+                    stroke="#7a67dc"
+                    strokeWidth="18"
+                    strokeDasharray={`${autoStroke} ${circumference}`}
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <div
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <span style={{ fontSize: 11, color: 'var(--muted)' }}>Tổng lượt</span>
+                  <span style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.03em' }}>{totalResps}</span>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, paddingTop: 10, borderTop: '1px solid var(--border)', fontSize: 12 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--secondary)' }}>
+                  <span style={{ width: 7, height: 7, borderRadius: 99, background: '#7a67dc' }} /> AI trả lời
+                </span>
+                <strong>{totalResps > 0 ? `${autoPct}%` : '—'}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--secondary)' }}>
+                  <span style={{ width: 7, height: 7, borderRadius: 99, background: 'var(--primary-border)' }} /> Chuyển CTV
+                </span>
+                <strong>{totalResps > 0 ? `${handoffPct}%` : '—'}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ color: 'var(--secondary)' }}>Đội ngũ GV/TG</span>
+                <strong>{data?.staffCount ?? 0}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ color: 'var(--secondary)' }}>Feedback HV</span>
+                <strong>{data?.feedbackTotal ?? 0}</strong>
+              </div>
+            </div>
           </div>
-        )}
+
+          <div className="cx-spotlight">
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+                <span className="cx-badge violet">
+                  <IconSparkle size={12} /> APA.AI ENGINE
+                </span>
+                <span className={`cx-badge ${data?.health?.status === 'ok' ? 'green' : 'amber'}`}>
+                  <span className="cx-badge-dot" />
+                  {data?.health?.status === 'ok' ? 'Online' : 'Offline'}
+                </span>
+              </div>
+
+              <div style={{ fontSize: 12, color: 'var(--secondary)', marginBottom: 4 }}>Tỉ lệ giải đáp tự động</div>
+              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 }}>
+                <span style={{ fontSize: 32, fontWeight: 650, letterSpacing: '-0.03em', color: 'var(--primary)' }}>
+                  {autoRate}%
+                </span>
+                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--green)' }}>
+                  {groundedCount} tự trả lời / {handoffCount} CTV
+                </span>
+              </div>
+
+              <div style={{ height: 6, borderRadius: 99, background: 'var(--border)', overflow: 'hidden', marginBottom: 18 }}>
+                <div style={{ width: `${Math.max(4, autoRate)}%`, height: '100%', background: 'var(--primary-btn)', borderRadius: 99 }} />
+              </div>
+
+              <div style={{ display: 'grid', gap: 8, fontSize: 13 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ color: 'var(--secondary)' }}>Kho Q&amp;A đã duyệt</span>
+                  <strong>{data?.qaCount ?? 0} câu</strong>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ color: 'var(--secondary)' }}>Đội ngũ GV / TG / CTV</span>
+                  <strong>{data?.staffCount ?? 0} nhân sự</strong>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ color: 'var(--secondary)' }}>Điểm Feedback TB</span>
+                  <strong>{data?.avgRating != null ? `${data.avgRating} / 5 ★` : '—'}</strong>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 18 }}>
+              <Link href="/knowledge" className="cx-btn cx-btn-secondary">Kho Q&amp;A</Link>
+              <Link href="/care" className="cx-btn cx-btn-primary">Feedback ↗</Link>
+            </div>
+          </div>
+        </div>
       </section>
     </main>
   );
