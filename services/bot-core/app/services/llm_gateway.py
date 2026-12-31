@@ -10,9 +10,118 @@ NO silent fallback to hardcoded keys.
 import json
 import re
 import time
+import unicodedata
 from dataclasses import dataclass, field
+from difflib import SequenceMatcher
 import httpx
 from app.config import get_settings
+
+_FALLBACK_STOPWORDS = {
+    "apa", "ai", "bot", "cho", "em", "anh", "chi", "toi", "minh", "ban", "hoi", "voi",
+    "la", "gi", "a", "nha", "nhe", "co", "khong", "duoc", "dc", "ko", "va", "cua",
+    "trong", "o", "khi", "thi", "bi", "tai", "sao", "the", "nao", "nhu", "de", "cac",
+    "nay", "do", "nay", "chao", "thay", "ad", "admin", "giup", "lam", "cach", "ve",
+}
+
+
+def _norm_ascii(text: str) -> str:
+    nfkd = unicodedata.normalize("NFKD", text or "")
+    plain = "".join(c for c in nfkd if not unicodedata.combining(c))
+    plain = plain.replace("đ", "d").replace("Đ", "D").lower()
+    return re.sub(r"[^a-z0-9\s]+", " ", plain).strip()
+
+
+def _tokenize_meaningful(text: str) -> set[str]:
+    return {
+        tok
+        for tok in _norm_ascii(text).split()
+        if len(tok) >= 2 and tok not in _FALLBACK_STOPWORDS
+    }
+
+
+def _parse_qa_chunk(chunk: dict) -> tuple[str, str]:
+    raw = str(chunk.get("chunk_text") or "")
+    m = re.search(r"Câu hỏi mẫu:\s*(.*?)\nCâu trả lời chuẩn:\s*(.*)", raw, flags=re.DOTALL | re.IGNORECASE)
+    if m:
+        return m.group(1).strip(), m.group(2).strip()
+    return str(chunk.get("title") or "").strip(), raw.strip()
+
+
+def _local_qa_fallback(
+    question: str,
+    context_chunks: list[dict],
+    eff_threshold: int,
+    conversation_history: list[dict] | None,
+    elapsed_ms: int,
+    upstream_error: str,
+) -> "LLMResult":
+    clean_q = re.sub(r"@?apa\.?ai", "", question or "", flags=re.IGNORECASE).strip()
+    q_norm = _norm_ascii(clean_q)
+    q_tokens = _tokenize_meaningful(clean_q)
+
+    best_score = 0
+    best_chunk = None
+    best_q = ""
+    best_a = ""
+
+    for chunk in context_chunks:
+        qa_q, qa_a = _parse_qa_chunk(chunk)
+        if not qa_q or not qa_a:
+            continue
+        qa_norm = _norm_ascii(qa_q)
+        qa_tokens = _tokenize_meaningful(qa_q)
+        if not q_tokens or not qa_tokens:
+            continue
+
+        inter = len(q_tokens & qa_tokens)
+        if inter == 0:
+            continue
+        q_cov = inter / max(1, len(q_tokens))
+        qa_cov = inter / max(1, len(qa_tokens))
+        seq = SequenceMatcher(None, q_norm, qa_norm).ratio()
+        # Blend directional token recall + sequence similarity into 0..100
+        score = int(round(min(1.0, (0.45 * max(q_cov, qa_cov)) + (0.35 * min(q_cov, qa_cov)) + (0.25 * seq)) * 100))
+        if score > best_score:
+            best_score = score
+            best_chunk = chunk
+            best_q = qa_q
+            best_a = qa_a
+
+    topic_rel = "no_history" if not conversation_history else "new_topic"
+    if best_chunk and best_score >= eff_threshold and best_a:
+        doc_id = str(best_chunk.get("document_id") or "")
+        return LLMResult(
+            answer=best_a,
+            needs_handoff=False,
+            model="local-qa-fallback",
+            input_tokens=0,
+            output_tokens=0,
+            latency_ms=elapsed_ms,
+            match_score=best_score,
+            threshold=eff_threshold,
+            understood_question=clean_q[:300] or best_q[:300],
+            matched_qa_ids=[doc_id] if doc_id else [],
+            handoff_reason="",
+            topic_relation=topic_rel,
+            topic_gate_reason="Khớp Q&A cục bộ (dự phòng khi OpenRouter tạm gián đoạn).",
+        )
+
+    return LLMResult(
+        answer="",
+        needs_handoff=True,
+        model="local-qa-fallback",
+        input_tokens=0,
+        output_tokens=0,
+        latency_ms=elapsed_ms,
+        match_score=best_score,
+        threshold=eff_threshold,
+        understood_question=clean_q[:300] or question[:300],
+        handoff_reason=(
+            f"Độ khớp Q&A cục bộ ({best_score}%) thấp hơn ngưỡng ({eff_threshold}%) → chuyển CTV/GV hỗ trợ."
+        ),
+        topic_relation=topic_rel,
+        error=upstream_error,
+    )
 
 
 SYSTEM_PROMPT = """Bạn là Trợ lý Học thuật AI của trung tâm đào tạo APA (APA.ai).
@@ -202,18 +311,13 @@ class LLMGateway:
                 data = resp.json()
         except Exception as exc:
             elapsed_ms = int((time.perf_counter() - t0) * 1000)
-            return LLMResult(
-                answer="",
-                needs_handoff=True,
-                model=self.settings.llm_chat_model,
-                input_tokens=0,
-                output_tokens=0,
-                latency_ms=elapsed_ms,
-                match_score=0,
-                threshold=eff_threshold,
-                understood_question=question[:300],
-                handoff_reason=f"Lỗi gọi LLM API: {exc}",
-                error=str(exc),
+            return _local_qa_fallback(
+                question=question,
+                context_chunks=context_chunks,
+                eff_threshold=eff_threshold,
+                conversation_history=conversation_history,
+                elapsed_ms=elapsed_ms,
+                upstream_error=str(exc),
             )
 
         elapsed_ms = int((time.perf_counter() - t0) * 1000)
