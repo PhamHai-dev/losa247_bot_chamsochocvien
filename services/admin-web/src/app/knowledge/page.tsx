@@ -30,6 +30,16 @@ const COURSE_OPTIONS = [
   { id: 'course-plugin', label: 'Plugin APA' },
 ];
 
+const COURSE_PATTERNS: Record<string, RegExp> = {
+  'course-autocad': /\b(autocad|cad)\b/i,
+  'course-photoshop': /\b(photoshop|pts)\b/i,
+  'course-sketchup': /\bsketchup\b/i,
+  'course-revit': /\brevit\b/i,
+  'course-3dsmax': /\b(3dsmax|3ds\s*max|corona)\b/i,
+  'course-blender': /\bblender\b/i,
+  'course-plugin': /\b(plugin|add-?on)\b/i,
+};
+
 export default function KnowledgePage() {
   const [items, setItems] = useState<QAItem[]>([]);
   const [threshold, setThreshold] = useState(80);
@@ -64,7 +74,14 @@ export default function KnowledgePage() {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return items.filter((it) => {
-      if (filterCourse !== 'all' && it.course_id !== filterCourse) return false;
+      if (filterCourse !== 'all') {
+        const directMatch = it.course_id === filterCourse;
+        const pattern = COURSE_PATTERNS[filterCourse];
+        const topicOrQuestionMatch = pattern
+          ? pattern.test(`${it.topic || ''} ${it.question || ''}`)
+          : false;
+        if (!directMatch && !topicOrQuestionMatch) return false;
+      }
       if (!q) return true;
       return (
         it.question.toLowerCase().includes(q) ||

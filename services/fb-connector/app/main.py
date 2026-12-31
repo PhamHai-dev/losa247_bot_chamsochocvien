@@ -359,9 +359,10 @@ async def start_live_client(cookies_path: str, proxy_url: str | None = None, use
         except asyncio.CancelledError:
             return
         except Exception as exc:
+            print(f"[fb-connector] listener disconnected: {exc}", flush=True)
             state["connected"] = False
-            state["last_error"] = f"Facebook listener bị ngắt (có thể hết Cookie/Checkpoint): {exc}"
-            await report_connection("session_expired", state["last_error"])
+            state["last_error"] = "Đăng nhập thất bại"
+            await report_connection("session_expired", "Đăng nhập thất bại")
 
     listen_task = asyncio.create_task(_run_listener())
     await report_connection("connected", f"fbchat-muqit LIVE connected (uid={state['uid']})")
@@ -374,9 +375,10 @@ async def lifespan(_: FastAPI):
         try:
             await start_live_client(str(cookie_path), settings.fb_proxy_url)
         except Exception as exc:
+            print(f"[fb-connector] saved cookies login failed: {exc}", flush=True)
             state["connected"] = False
-            state["last_error"] = f"Không đăng nhập được bằng fb_cookies.json đã lưu: {exc}"
-            await report_connection("session_expired", state["last_error"])
+            state["last_error"] = "Đăng nhập thất bại"
+            await report_connection("session_expired", "Đăng nhập thất bại")
     elif settings.fb_mock_mode:
         state["mock_mode"] = True
         state["connected"] = True
@@ -448,9 +450,10 @@ async def login_with_cookies(req: CookieLoginRequest):
             "mock_mode": False,
         }
     except Exception as exc:
+        print(f"[fb-connector] login_with_cookies failed: {exc}", flush=True)
         state["connected"] = False
-        state["last_error"] = str(exc)
-        raise HTTPException(status_code=400, detail=f"Đăng nhập Facebook thất bại: {exc}")
+        state["last_error"] = "Đăng nhập thất bại"
+        raise HTTPException(status_code=400, detail="Đăng nhập thất bại")
 
 
 @app.post("/auth/logout", dependencies=[Depends(verify_token)])

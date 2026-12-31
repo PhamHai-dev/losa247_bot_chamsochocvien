@@ -325,7 +325,13 @@ export default function ChannelsPage() {
             </div>
 
             {state?.facebook?.health?.last_error && (
-              <p style={{ color: 'var(--rose)', fontSize: 12, margin: '10px 0 0' }}>{state.facebook.health.last_error}</p>
+              <p style={{ color: 'var(--rose)', fontSize: 12, margin: '10px 0 0' }}>
+                {state.facebook.health.last_error.includes('AuthenticationError') ||
+                state.facebook.health.last_error.includes('ValidationError') ||
+                state.facebook.health.last_error.includes('fb_cookies.json')
+                  ? 'Đăng nhập thất bại'
+                  : state.facebook.health.last_error}
+              </p>
             )}
           </section>
         </div>
