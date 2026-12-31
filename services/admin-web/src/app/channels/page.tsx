@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { IconPlus, IconUpload } from '../../components/Icons';
+import { IconDownload, IconPlus, IconUpload } from '../../components/Icons';
 
 type ConfiguredGroup = {
   group_id: string;
@@ -54,6 +54,10 @@ export default function ChannelsPage() {
   const [fbCookiesJson, setFbCookiesJson] = useState('');
   const [fbProxyUrl, setFbProxyUrl] = useState('');
   const [fbLoggingIn, setFbLoggingIn] = useState(false);
+  const [showFbManual, setShowFbManual] = useState(false);
+  const [showFbExtGuide, setShowFbExtGuide] = useState(false);
+  const [fbExtReady, setFbExtReady] = useState(false);
+  const [fbExtUid, setFbExtUid] = useState<string | null>(null);
 
   const [manualPlatform, setManualPlatform] = useState<'zalo' | 'facebook'>('zalo');
   const [manualGroupId, setManualGroupId] = useState('');
@@ -74,6 +78,27 @@ export default function ChannelsPage() {
     const timer = setInterval(refresh, 3500);
     return () => clearInterval(timer);
   }, [refresh]);
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== window || event.origin !== window.location.origin) return;
+      const d = event.data;
+      if (!d || typeof d !== 'object') return;
+      if (d.type === 'APA_FB_EXT_READY') {
+        setFbExtReady(true);
+        window.postMessage({ type: 'APA_FB_EXT_CHECK_LOGIN' }, window.location.origin);
+      } else if (d.type === 'APA_FB_EXT_LOGIN_STATUS') {
+        setFbExtReady(true);
+        setFbExtUid(d.loggedIn ? d.uid : null);
+      }
+    };
+    window.addEventListener('message', onMessage);
+    if (document.documentElement.dataset.apaFbExt) {
+      setFbExtReady(true);
+    }
+    window.postMessage({ type: 'APA_FB_EXT_PING' }, window.location.origin);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
 
   async function callAction(payload: Record<string, any>, successMsg?: string) {
     setNotice('');
@@ -100,6 +125,56 @@ export default function ChannelsPage() {
     e.target.value = '';
   }
 
+  async function handleFbQuickConnect() {
+    if (!fbExtReady) {
+      setShowFbExtGuide((v) => !v);
+      return;
+    }
+    setNotice('');
+    setFbLoggingIn(true);
+    try {
+      const extResult = await new Promise<{
+        ok: boolean;
+        cookies?: any[];
+        userAgent?: string;
+        error?: string;
+      }>((resolve) => {
+        const timeout = setTimeout(() => {
+          window.removeEventListener('message', handler);
+          resolve({ ok: false, error: 'Không nhận được phản hồi từ tiện ích Chrome. Hãy tải lại trang.' });
+        }, 8000);
+        const handler = (event: MessageEvent) => {
+          if (event.source !== window || event.origin !== window.location.origin) return;
+          const d = event.data;
+          if (d && d.type === 'APA_FB_EXT_COOKIES_RESULT') {
+            clearTimeout(timeout);
+            window.removeEventListener('message', handler);
+            resolve({ ok: Boolean(d.ok), cookies: d.cookies, userAgent: d.userAgent, error: d.error });
+          }
+        };
+        window.addEventListener('message', handler);
+        window.postMessage({ type: 'APA_FB_EXT_REQUEST_CONNECT' }, window.location.origin);
+      });
+
+      if (!extResult.ok || !extResult.cookies?.length) {
+        setNotice(extResult.error || 'Chưa đăng nhập Facebook trên Chrome.');
+        return;
+      }
+
+      await callAction(
+        {
+          action: 'fb_cookie_login',
+          cookies_json: extResult.cookies,
+          proxy_url: fbProxyUrl,
+          user_agent: extResult.userAgent || navigator.userAgent,
+        },
+        'Đã kết nối Facebook Live bằng Chrome!'
+      );
+    } finally {
+      setFbLoggingIn(false);
+    }
+  }
+
   async function handleFbLogin() {
     if (!fbCookiesJson.trim()) {
       setNotice('Vui lòng dán Cookies JSON hoặc tải file cookies.json.');
@@ -108,7 +183,12 @@ export default function ChannelsPage() {
     setFbLoggingIn(true);
     try {
       await callAction(
-        { action: 'fb_cookie_login', cookies_json: fbCookiesJson, proxy_url: fbProxyUrl },
+        {
+          action: 'fb_cookie_login',
+          cookies_json: fbCookiesJson,
+          proxy_url: fbProxyUrl,
+          user_agent: navigator.userAgent,
+        },
         'Đã kết nối Facebook Live!'
       );
     } finally {
@@ -268,35 +348,106 @@ export default function ChannelsPage() {
               </span>
             </div>
 
-            <div style={{ display: 'grid', gap: 8, marginBottom: 14 }}>
-              <input value={fbProxyUrl} onChange={(e) => setFbProxyUrl(e.target.value)} placeholder="Static Proxy VN (http://user:pass@ip:port)" className="cx-input" />
-              <textarea
-                rows={3}
-                value={fbCookiesJson}
-                onChange={(e) => setFbCookiesJson(e.target.value)}
-                placeholder="Dán JSON Cookies Facebook..."
-                className="cx-input"
-                style={{ fontFamily: 'monospace', fontSize: 12 }}
-              />
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button type="button" disabled={fbLoggingIn} onClick={handleFbLogin} className="cx-btn cx-btn-primary">
-                  {fbLoggingIn ? 'Đang kết nối...' : 'Kết nối Facebook Live'}
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+              <button
+                type="button"
+                disabled={fbLoggingIn}
+                onClick={handleFbQuickConnect}
+                className="cx-btn cx-btn-primary"
+              >
+                {fbLoggingIn ? 'Đang kết nối...' : 'Kết nối nhanh (Chrome)'}
+              </button>
+              <a
+                href="/downloads/apa-fb-connect-extension.zip"
+                download="apa-fb-connect-extension.zip"
+                className="cx-btn cx-btn-secondary"
+              >
+                <IconDownload size={13} /> Tải Extension
+              </a>
+              <button
+                type="button"
+                onClick={() => setShowFbManual((v) => !v)}
+                className="cx-btn cx-btn-secondary"
+              >
+                Cookies thủ công
+              </button>
+              {fbLive && (
+                <button
+                  type="button"
+                  onClick={() => callAction({ action: 'fb_logout', delete_cookies: true }, 'Đã đăng xuất Facebook.')}
+                  className="cx-btn cx-btn-danger"
+                >
+                  Đăng xuất
                 </button>
-                <label className="cx-btn cx-btn-secondary">
-                  <IconUpload size={13} /> Tải cookies.json
-                  <input type="file" accept=".json,.txt" onChange={handleFbFileUpload} style={{ display: 'none' }} />
-                </label>
-                {fbLive && (
-                  <button
-                    type="button"
-                    onClick={() => callAction({ action: 'fb_logout', delete_cookies: true }, 'Đã đăng xuất Facebook.')}
-                    className="cx-btn cx-btn-danger"
-                  >
-                    Đăng xuất
-                  </button>
-                )}
-              </div>
+              )}
             </div>
+
+            {fbExtReady && !fbLive && (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  padding: '8px 11px',
+                  borderRadius: 8,
+                  marginBottom: 12,
+                  background: fbExtUid ? 'var(--green-soft)' : 'var(--surface-alt)',
+                  border: '1px solid var(--border)',
+                  fontSize: 12,
+                  color: fbExtUid ? 'var(--green)' : 'var(--secondary)',
+                }}
+              >
+                <span>
+                  {fbExtUid
+                    ? `Chrome Extension sẵn sàng • Facebook UID: ${fbExtUid}`
+                    : 'Chrome Extension đã cài — hãy đăng nhập facebook.com trên Chrome trước.'}
+                </span>
+              </div>
+            )}
+
+            {showFbExtGuide && !fbExtReady && (
+              <div
+                style={{
+                  padding: 12,
+                  borderRadius: 10,
+                  marginBottom: 12,
+                  background: 'var(--surface-alt)',
+                  border: '1px solid var(--primary-border)',
+                  fontSize: 12,
+                  lineHeight: 1.6,
+                  color: 'var(--secondary)',
+                }}
+              >
+                <div style={{ fontWeight: 600, color: 'var(--text)', marginBottom: 4 }}>Cài nhanh Extension APA.AI (1 lần duy nhất):</div>
+                <div>1. Bấm <strong>Tải Extension</strong> ở trên và giải nén file zip.</div>
+                <div>2. Mở <code>chrome://extensions</code> → bật <strong>Developer mode</strong> → bấm <strong>Load unpacked</strong> → chọn thư mục vừa giải nén.</div>
+                <div>3. Tải lại trang này rồi bấm <strong>Kết nối nhanh (Chrome)</strong>.</div>
+              </div>
+            )}
+
+            {showFbManual && (
+              <div style={{ display: 'grid', gap: 8, marginBottom: 14, padding: 12, borderRadius: 10, background: 'var(--surface-alt)', border: '1px solid var(--border)' }}>
+                <input value={fbProxyUrl} onChange={(e) => setFbProxyUrl(e.target.value)} placeholder="Static Proxy VN (http://user:pass@ip:port)" className="cx-input" />
+                <textarea
+                  rows={3}
+                  value={fbCookiesJson}
+                  onChange={(e) => setFbCookiesJson(e.target.value)}
+                  placeholder="Dán JSON Cookies Facebook..."
+                  className="cx-input"
+                  style={{ fontFamily: 'monospace', fontSize: 12 }}
+                />
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button type="button" disabled={fbLoggingIn} onClick={handleFbLogin} className="cx-btn cx-btn-primary cx-btn-sm">
+                    {fbLoggingIn ? 'Đang kết nối...' : 'Kết nối bằng JSON'}
+                  </button>
+                  <label className="cx-btn cx-btn-secondary cx-btn-sm">
+                    <IconUpload size={13} /> Tải cookies.json
+                    <input type="file" accept=".json,.txt" onChange={handleFbFileUpload} style={{ display: 'none' }} />
+                  </label>
+                </div>
+              </div>
+            )}
 
             <div
               style={{
