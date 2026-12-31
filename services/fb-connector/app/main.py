@@ -412,14 +412,15 @@ async def health():
 
 @app.get("/capabilities", dependencies=[Depends(verify_token)])
 async def capabilities():
+    can_operate = state["connected"] or state["mock_mode"]
     return {
         "platform": "facebook",
         "account_id": settings.fb_account_id,
         "mock_mode": state["mock_mode"],
-        "can_receive_group": state["connected"],
-        "can_send_group": state["connected"] and settings.fb_cap_can_send_group,
+        "can_receive_group": can_operate,
+        "can_send_group": can_operate and settings.fb_cap_can_send_group,
         "can_receive_dm": False,
-        "can_send_dm": state["connected"] and settings.fb_cap_can_send_dm,
+        "can_send_dm": can_operate and settings.fb_cap_can_send_dm,
         "can_mention": settings.fb_cap_can_mention,
         "can_reply": True,
         "daily_send_limit": settings.fb_daily_send_limit,

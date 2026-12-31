@@ -274,7 +274,7 @@ def analyze_message(
                     requires_handoff=True,
                 )
 
-    if any(k in lowered for k in COMPLAINT_KEYWORDS):
+    if any(re.search(rf"\b{re.escape(k)}\b", lowered) for k in COMPLAINT_KEYWORDS):
         return IntentDecision(intent="complaint", cleaned_text=cleaned, requires_handoff=True)
     if any(k in lowered for k in ["lich hoc", "nghi hoc", "bao luu", "doi buoi", "may gio"]):
         return IntentDecision(intent="schedule", cleaned_text=cleaned)
